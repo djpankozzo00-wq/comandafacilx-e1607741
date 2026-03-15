@@ -1,16 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { UtensilsCrossed } from "lucide-react";
+import { UtensilsCrossed, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -18,6 +14,8 @@ interface SetupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const REGISTERED_KEY = "cf_registered_est";
 
 const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
   const [step, setStep] = useState<"choice" | "register" | "login">("choice");
@@ -28,9 +26,25 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const alreadyRegistered = !!localStorage.getItem(REGISTERED_KEY);
+
   const handleRegister = async () => {
+    // Device lock check
+    if (alreadyRegistered) {
+      setError("Este dispositivo já possui uma conta cadastrada. Use 'Já tenho conta' para entrar.");
+      return;
+    }
+
     if (!name.trim() || !password.trim()) {
       setError("Preencha todos os campos.");
+      return;
+    }
+    if (name.trim().length > 60) {
+      setError("Nome muito longo (máx. 60 caracteres).");
+      return;
+    }
+    if (password.trim().length < 3) {
+      setError("Senha deve ter pelo menos 3 caracteres.");
       return;
     }
     const count = parseInt(tableCount);
@@ -76,6 +90,9 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
     }));
     await supabase.from("restaurant_tables").insert(tablesToInsert);
 
+    // Lock device - store establishment ID
+    localStorage.setItem(REGISTERED_KEY, est.id);
+
     sessionStorage.setItem("establishment_id", est.id);
     sessionStorage.setItem("establishment_name", est.name);
     setLoading(false);
@@ -106,12 +123,14 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
       return;
     }
 
-    // Check if active and paid
     if (!est.active || new Date(est.paid_until) <= new Date()) {
       setError("Seu acesso está suspenso. Entre em contato com o administrador.");
       setLoading(false);
       return;
     }
+
+    // Also save device lock on login
+    localStorage.setItem(REGISTERED_KEY, est.id);
 
     sessionStorage.setItem("establishment_id", est.id);
     sessionStorage.setItem("establishment_name", est.name);
@@ -150,10 +169,19 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
 
         {step === "choice" && (
           <div className="mt-4 flex flex-col gap-3">
-            <Button variant="cta" size="xl" onClick={() => setStep("register")}>
-              CRIAR CONTA (15 dias grátis)
-            </Button>
-            <Button variant="outline" size="xl" onClick={() => setStep("login")}>
+            {alreadyRegistered ? (
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/20">
+                <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+                <p className="text-sm text-foreground">
+                  Este dispositivo já possui uma conta cadastrada. Use o botão abaixo para entrar.
+                </p>
+              </div>
+            ) : (
+              <Button variant="cta" size="xl" onClick={() => setStep("register")}>
+                CRIAR CONTA (15 dias grátis)
+              </Button>
+            )}
+            <Button variant={alreadyRegistered ? "cta" : "outline"} size="xl" onClick={() => setStep("login")}>
               JÁ TENHO CONTA
             </Button>
           </div>
@@ -161,6 +189,14 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
 
         {step === "register" && (
           <div className="mt-4 space-y-4">
+            {alreadyRegistered && (
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/20">
+                <AlertCircle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+                <p className="text-sm text-foreground">
+                  Este dispositivo já possui uma conta. Você não pode criar outra.
+                </p>
+              </div>
+            )}
             <div>
               <Label className="text-foreground font-medium">Nome do Estabelecimento</Label>
               <Input
@@ -168,6 +204,7 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
                 value={name}
                 onChange={(e) => { setName(e.target.value); setError(""); }}
                 className="mt-1"
+                disabled={alreadyRegistered}
               />
             </div>
             <div>
@@ -178,6 +215,7 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); setError(""); }}
                 className="mt-1"
+                disabled={alreadyRegistered}
               />
             </div>
             <div>
@@ -190,10 +228,11 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
                 value={tableCount}
                 onChange={(e) => { setTableCount(e.target.value); setError(""); }}
                 className="mt-1"
+                disabled={alreadyRegistered}
               />
             </div>
             {error && <p className="text-sm text-primary">{error}</p>}
-            <Button variant="cta" size="xl" className="w-full" onClick={handleRegister} disabled={loading}>
+            <Button variant="cta" size="xl" className="w-full" onClick={handleRegister} disabled={loading || alreadyRegistered}>
               {loading ? "Criando..." : "CRIAR ESTABELECIMENTO"}
             </Button>
             <Button variant="ghost" size="sm" className="w-full" onClick={() => { setStep("choice"); setError(""); }}>
