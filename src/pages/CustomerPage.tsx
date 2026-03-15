@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTables, useRealtimeOrders, useMenuItems, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
 import { Button } from "@/components/ui/button";
-import { UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle } from "lucide-react";
+import { UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle, X } from "lucide-react";
 import FloatingOrderStatus from "@/components/customer/FloatingOrderStatus";
 import { toast } from "sonner";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 const CustomerPage = () => {
   const [searchParams] = useSearchParams();
