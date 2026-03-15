@@ -53,6 +53,7 @@ const CustomerPage = () => {
   const [sending, setSending] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [step, setStep] = useState<"select-table" | "menu">(preselectedTable ? "menu" : "select-table");
+  const [previewImage, setPreviewImage] = useState<{ url: string; name: string } | null>(null);
 
   // Set preselected table via useEffect to avoid setState during render
   useEffect(() => {
