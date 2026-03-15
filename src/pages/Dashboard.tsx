@@ -264,9 +264,14 @@ const Dashboard = () => {
               <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-warning" /> Ocupada</span>
               <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-primary" /> Conta Aberta</span>
               <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-orange-400" /> Entregue</span>
-              <Button variant="outline" size="sm" className="ml-auto" onClick={() => setAddTableDialogOpen(true)}>
-                <Plus className="h-4 w-4 mr-1" /> Adicionar Mesas
-              </Button>
+              <div className="flex items-center gap-2 ml-auto">
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { refetchTables(); refetchOrders(); toast.success("Atualizado!"); }}>
+                  <RefreshCw className="h-4 w-4 text-primary animate-spin" style={{ animationDuration: '3s' }} />
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setAddTableDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-1" /> Adicionar Mesas
+                </Button>
+              </div>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
               {tables.map((table) => {
