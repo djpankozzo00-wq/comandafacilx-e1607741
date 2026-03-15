@@ -52,16 +52,19 @@ const CustomerPage = () => {
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [step, setStep] = useState<"select-table" | "menu" | "tracking">(preselectedTable ? "menu" : "select-table");
 
+  // Set preselected table via useEffect to avoid setState during render
+  useEffect(() => {
+    if (preselectedTable && !selectedTable && tables.length > 0) {
+      const found = tables.find((t) => t.table_number === parseInt(preselectedTable));
+      if (found) setSelectedTable(found.id);
+    }
+  }, [preselectedTable, tables, selectedTable]);
+
   const handleSelectTable = (tableId: string, tableNumber: number) => {
     setSelectedTable(tableId);
     setSelectedTableNumber(tableNumber);
     setStep("menu");
   };
-
-  if (preselectedTable && !selectedTable && tables.length > 0) {
-    const found = tables.find((t) => t.table_number === parseInt(preselectedTable));
-    if (found) setSelectedTable(found.id);
-  }
 
   const updateCart = (itemId: string, delta: number) => {
     setCart((prev) => {
@@ -81,22 +84,45 @@ const CustomerPage = () => {
     if (!selectedTable || cartCount === 0) return;
     setSending(true);
     try {
+      // Create order
       const { data: order, error: orderError } = await supabase
         .from("orders")
         .insert({ table_id: selectedTable, status: "preparando", establishment_id: estId })
-        .select().single();
-      if (orderError || !order) throw orderError;
+        .select()
+        .single();
+
+      if (orderError) {
+        console.error("Order error:", orderError);
+        toast.error("Erro ao criar pedido: " + orderError.message);
+        return;
+      }
+
+      // Create order items
       const items = Object.entries(cart).map(([itemId, qty]) => {
         const menuItem = menuItems.find((m) => m.id === itemId)!;
         return { order_id: order.id, menu_item_id: itemId, quantity: qty, unit_price: menuItem.price };
       });
-      await supabase.from("order_items").insert(items);
-      await supabase.from("restaurant_tables").update({ status: "ocupada" }).eq("id", selectedTable);
+      const { error: itemsError } = await supabase.from("order_items").insert(items);
+      if (itemsError) {
+        console.error("Items error:", itemsError);
+        toast.error("Erro ao adicionar itens: " + itemsError.message);
+        return;
+      }
+
+      // Update table status
+      const { error: tableError } = await supabase.from("restaurant_tables").update({ status: "ocupada" }).eq("id", selectedTable);
+      if (tableError) console.error("Table update error:", tableError);
+
       setCurrentOrderId(order.id);
       setStep("tracking");
       setCart({});
       toast.success("Pedido enviado!");
-    } catch { toast.error("Erro ao enviar pedido."); } finally { setSending(false); }
+    } catch (err: any) {
+      console.error("Send order error:", err);
+      toast.error("Erro ao enviar pedido: " + (err?.message || "erro desconhecido"));
+    } finally {
+      setSending(false);
+    }
   };
 
   // Get current order status from realtime orders
