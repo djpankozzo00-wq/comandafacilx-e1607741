@@ -125,11 +125,7 @@ const CustomerPage = () => {
     }
   };
 
-  // Get current order status from realtime orders
   const currentOrder = currentOrderId ? orders.find(o => o.id === currentOrderId) : null;
-  // Also check if table has any active orders for status display
-  const tableActiveOrders = selectedTable ? orders.filter(o => o.table_id === selectedTable && !["fechado"].includes(o.status)) : [];
-  const latestOrder = currentOrder || (tableActiveOrders.length > 0 ? tableActiveOrders[tableActiveOrders.length - 1] : null);
 
   if (estLoading || tablesLoading || menuLoading) {
     return (
