@@ -323,6 +323,25 @@ const Dashboard = () => {
       </header>
 
       <div className="container mx-auto px-4 pt-4">
+        {daysLeft <= 5 && (
+          <div className="mb-4 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4 flex items-center gap-3">
+            <AlertTriangle className="h-6 w-6 text-destructive flex-shrink-0" />
+            <div className="flex-1">
+              <p className="font-heading font-bold text-destructive text-sm">
+                {daysLeft === 0 ? "Seu plano expira hoje!" : `Seu plano expira em ${daysLeft} dia${daysLeft > 1 ? "s" : ""}!`}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">Entre em contato para renovar e não perder o acesso.</p>
+            </div>
+            <a
+              href={`https://wa.me/557799927624?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${estData.name}". Plano R$ 75,00 / 15 dias.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-2 px-4 rounded-lg text-xs transition-colors flex-shrink-0"
+            >
+              Renovar
+            </a>
+          </div>
+        )}
         <div className="sm:hidden mb-3 bg-card rounded-lg p-3 shadow-card">
           <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">

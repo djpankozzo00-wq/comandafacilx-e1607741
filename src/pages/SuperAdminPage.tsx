@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus, Plus,
+  Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus, Plus, MinusCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -39,6 +39,18 @@ const SuperAdminPage = () => {
 
     refetch();
     toast.success(`+${days} dias adicionados para ${est.name}!`);
+  };
+
+  const removeDays = async (est: Establishment, days: number) => {
+    const currentPaidUntil = new Date(est.paid_until);
+    const newPaidUntil = new Date(currentPaidUntil.getTime() - days * 24 * 60 * 60 * 1000);
+
+    await supabase.from("establishments").update({
+      paid_until: newPaidUntil.toISOString(),
+    }).eq("id", est.id);
+
+    refetch();
+    toast.success(`-${days} dia(s) removido(s) de ${est.name}!`);
   };
 
   const renewAccess = async () => {
@@ -173,6 +185,13 @@ const SuperAdminPage = () => {
                       onClick={() => quickRenew(est, 15)}
                     >
                       <Plus className="h-3 w-3 mr-1" /> +15 dias
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => removeDays(est, 1)}
+                    >
+                      <MinusCircle className="h-3 w-3 mr-1" /> -1 dia
                     </Button>
                     <Button
                       variant="outline"
