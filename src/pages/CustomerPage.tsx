@@ -231,8 +231,9 @@ const CustomerPage = () => {
                         <img
                           src={item.image_url}
                           alt={item.name}
-                          className="h-16 w-16 rounded-lg object-cover flex-shrink-0"
+                          className="h-16 w-16 rounded-lg object-cover flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
                           loading="lazy"
+                          onClick={() => setPreviewImage({ url: item.image_url!, name: item.name })}
                         />
                       )}
                       <div className="flex-1 min-w-0">
