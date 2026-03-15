@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTables, useRealtimeOrders, useMenuItems, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
 import { Button } from "@/components/ui/button";
-import { UtensilsCrossed, Plus, Minus, ShoppingCart, CheckCircle, ArrowLeft, AlertTriangle, Clock, Truck } from "lucide-react";
+import { UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle } from "lucide-react";
+import FloatingOrderStatus from "@/components/customer/FloatingOrderStatus";
 import { toast } from "sonner";
 
 const CustomerPage = () => {
