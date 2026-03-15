@@ -73,33 +73,39 @@ export function useRealtimeOrders(establishmentId?: string) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
 
-  const fetchOrders = async () => {
+  const fetchAll = async () => {
     let query = supabase.from("orders").select("*").neq("status", "fechado");
     if (establishmentId) query = query.eq("establishment_id", establishmentId);
-    const { data } = await query;
-    if (data) setOrders(data as Order[]);
-  };
+    const { data: ordersData } = await query;
+    const currentOrders = (ordersData || []) as Order[];
+    setOrders(currentOrders);
 
-  const fetchOrderItems = async () => {
-    const { data } = await supabase.from("order_items").select("*");
-    if (data) setOrderItems(data as OrderItem[]);
+    if (currentOrders.length > 0) {
+      const orderIds = currentOrders.map((o) => o.id);
+      const { data: itemsData } = await supabase
+        .from("order_items")
+        .select("*")
+        .in("order_id", orderIds);
+      setOrderItems((itemsData || []) as OrderItem[]);
+    } else {
+      setOrderItems([]);
+    }
   };
 
   useEffect(() => {
-    fetchOrders();
-    fetchOrderItems();
+    fetchAll();
     const ch1 = supabase
       .channel(`orders-rt-${establishmentId || "all"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => { fetchOrders(); fetchOrderItems(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => fetchAll())
       .subscribe();
     const ch2 = supabase
       .channel(`oitems-rt-${establishmentId || "all"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => fetchOrderItems())
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => fetchAll())
       .subscribe();
     return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
   }, [establishmentId]);
 
-  return { orders, orderItems, refetchOrders: fetchOrders, refetchOrderItems: fetchOrderItems };
+  return { orders, orderItems, refetchOrders: fetchAll, refetchOrderItems: fetchAll };
 }
 
 export function useMenuItems(establishmentId?: string) {
