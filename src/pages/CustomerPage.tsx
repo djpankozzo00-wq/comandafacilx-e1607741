@@ -115,7 +115,6 @@ const CustomerPage = () => {
       if (tableError) console.error("Table update error:", tableError);
 
       setCurrentOrderId(order.id);
-      setStep("tracking");
       setCart({});
       toast.success("Pedido enviado!");
     } catch (err: any) {
