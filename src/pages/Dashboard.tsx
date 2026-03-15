@@ -151,12 +151,34 @@ const Dashboard = () => {
     if (!newItemName.trim() || !newItemPrice || !estId) return;
     const price = parseFloat(newItemPrice);
     if (isNaN(price) || price <= 0) { toast.error("Preço inválido."); return; }
+
+    let image_url: string | null = null;
+    if (newItemImage) {
+      const ext = newItemImage.name.split('.').pop();
+      const path = `${estId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("menu-images").upload(path, newItemImage);
+      if (error) { toast.error("Erro ao enviar imagem."); return; }
+      const { data: urlData } = supabase.storage.from("menu-images").getPublicUrl(path);
+      image_url = urlData.publicUrl;
+    }
+
     await supabase.from("menu_items").insert({
-      name: newItemName.trim(), price, category: newItemCategory.trim() || "Geral", available: true, establishment_id: estId,
+      name: newItemName.trim(), price, category: newItemCategory.trim() || "Geral", available: true, establishment_id: estId, image_url,
     });
-    setNewItemName(""); setNewItemPrice(""); setNewItemCategory("Geral");
+    setNewItemName(""); setNewItemPrice(""); setNewItemCategory("Geral"); setNewItemImage(null);
     refetchMenu();
     toast.success("Item adicionado!");
+  };
+
+  const handleUploadImage = async (item: MenuItem, file: File) => {
+    const ext = file.name.split('.').pop();
+    const path = `${estId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("menu-images").upload(path, file);
+    if (error) { toast.error("Erro ao enviar imagem."); return; }
+    const { data: urlData } = supabase.storage.from("menu-images").getPublicUrl(path);
+    await supabase.from("menu_items").update({ image_url: urlData.publicUrl }).eq("id", item.id);
+    refetchMenu();
+    toast.success("Imagem atualizada!");
   };
 
   const handleDeleteMenuItem = async (id: string) => {
