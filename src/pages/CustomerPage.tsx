@@ -273,6 +273,21 @@ const CustomerPage = () => {
           onNewOrder={() => { setCurrentOrderId(null); setCart({}); }}
         />
       )}
+      {/* Image preview dialog */}
+      <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
+        <DialogContent className="sm:max-w-lg p-2 bg-card border-border">
+          {previewImage && (
+            <div className="flex flex-col items-center gap-3">
+              <img
+                src={previewImage.url}
+                alt={previewImage.name}
+                className="w-full max-h-[70vh] object-contain rounded-lg"
+              />
+              <p className="font-heading font-semibold text-foreground text-center">{previewImage.name}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
