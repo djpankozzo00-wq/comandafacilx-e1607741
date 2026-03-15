@@ -185,55 +185,7 @@ const CustomerPage = () => {
     );
   }
 
-  if (step === "tracking") {
-    const orderStatus = latestOrder?.status || "preparando";
-    const isPreparing = orderStatus === "preparando";
-    const isOnTheWay = orderStatus === "a_caminho";
-    const isDelivered = orderStatus === "entregue";
-
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="text-center max-w-sm w-full">
-          {isPreparing && (
-            <>
-              <div className="relative mx-auto w-24 h-24 mb-6">
-                <div className="absolute inset-0 rounded-full border-4 border-warning/30 animate-ping" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Clock className="h-12 w-12 text-warning" />
-                </div>
-              </div>
-              <h2 className="font-heading font-bold text-2xl text-foreground">Preparando Seu Pedido</h2>
-              <p className="text-lg text-warning font-semibold mt-2 animate-pulse">AGUARDE</p>
-              <p className="text-sm text-muted-foreground mt-4">Mesa {selectedTableNumber} — {estData.name}</p>
-            </>
-          )}
-          {isOnTheWay && (
-            <>
-              <div className="relative mx-auto w-24 h-24 mb-6">
-                <div className="absolute inset-0 rounded-full border-4 border-success/30 animate-ping" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Truck className="h-12 w-12 text-success" />
-                </div>
-              </div>
-              <h2 className="font-heading font-bold text-2xl text-foreground">Concluído</h2>
-              <p className="text-lg text-success font-semibold mt-2 animate-pulse">A CAMINHO</p>
-              <p className="text-sm text-muted-foreground mt-4">Mesa {selectedTableNumber} — {estData.name}</p>
-            </>
-          )}
-          {isDelivered && (
-            <>
-              <CheckCircle className="h-16 w-16 text-success mx-auto mb-4" />
-              <h2 className="font-heading font-bold text-2xl text-foreground">Pedido Entregue!</h2>
-              <p className="text-sm text-muted-foreground mt-2">Mesa {selectedTableNumber} — Bom apetite!</p>
-            </>
-          )}
-          <Button variant="cta" size="xl" className="mt-8 w-full" onClick={() => { setCurrentOrderId(null); setStep("menu"); }}>
-            Fazer Novo Pedido
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // Removed full-page tracking step — now using floating overlay
 
   return (
     <div className="min-h-screen bg-background pb-24">
