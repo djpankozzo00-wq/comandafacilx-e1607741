@@ -13,6 +13,7 @@ const statusConfig: Record<string, { icon: React.ElementType; label: string; sub
   preparando: { icon: Clock, label: "Preparando", sublabel: "AGUARDE", colorClass: "text-warning", pulse: true },
   a_caminho: { icon: Truck, label: "Concluído", sublabel: "A CAMINHO", colorClass: "text-success", pulse: true },
   entregue: { icon: CheckCircle, label: "Entregue!", sublabel: "Bom apetite!", colorClass: "text-success", pulse: false },
+  fechado: { icon: CheckCircle, label: "Finalizado", sublabel: "Obrigado!", colorClass: "text-muted-foreground", pulse: false },
 };
 
 const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: FloatingOrderStatusProps) => {
