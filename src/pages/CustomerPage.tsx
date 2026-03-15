@@ -244,6 +244,14 @@ const CustomerPage = () => {
           </Button>
         </div>
       )}
+      {currentOrderId && selectedTableNumber && (
+        <FloatingOrderStatus
+          orderId={currentOrderId}
+          tableNumber={selectedTableNumber}
+          onClose={() => setCurrentOrderId(null)}
+          onNewOrder={() => { setCurrentOrderId(null); setCart({}); }}
+        />
+      )}
     </div>
   );
 };
