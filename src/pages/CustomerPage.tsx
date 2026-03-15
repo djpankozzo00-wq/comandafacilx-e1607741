@@ -224,9 +224,17 @@ const CustomerPage = () => {
                 {availableItems.filter((m) => m.category === cat).map((item) => {
                   const qty = cart[item.id] || 0;
                   return (
-                    <div key={item.id} className="flex items-center justify-between rounded-xl border border-border p-4">
-                      <div className="flex-1">
-                        <p className="font-medium text-foreground">{item.name}</p>
+                    <div key={item.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
+                      {item.image_url && (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="h-16 w-16 rounded-lg object-cover flex-shrink-0"
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-foreground truncate">{item.name}</p>
                         <p className="text-sm text-primary font-semibold">R$ {item.price.toFixed(2)}</p>
                       </div>
                       <div className="flex items-center gap-2">
