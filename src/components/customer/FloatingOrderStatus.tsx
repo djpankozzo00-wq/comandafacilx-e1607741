@@ -41,6 +41,14 @@ const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: Floa
     };
   }, [orderId]);
 
+  // Auto-close 5 seconds after order is finalized ("fechado")
+  useEffect(() => {
+    if (status === "fechado") {
+      const timeout = setTimeout(() => onClose(), 5000);
+      return () => clearTimeout(timeout);
+    }
+  }, [status, onClose]);
+
   const config = statusConfig[status] || statusConfig.preparando;
   const Icon = config.icon;
 
