@@ -3,10 +3,20 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type TableStatus = "livre" | "ocupada" | "aberta";
 
+export interface Establishment {
+  id: string;
+  name: string;
+  password: string;
+  active: boolean;
+  paid_until: string;
+  created_at: string;
+}
+
 export interface RestaurantTable {
   id: string;
   table_number: number;
   status: TableStatus;
+  establishment_id: string | null;
 }
 
 export interface MenuItem {
@@ -15,6 +25,7 @@ export interface MenuItem {
   price: number;
   category: string;
   available: boolean;
+  establishment_id: string | null;
 }
 
 export interface Order {
@@ -22,6 +33,7 @@ export interface Order {
   table_id: string;
   status: string;
   created_at: string;
+  establishment_id: string | null;
 }
 
 export interface OrderItem {
@@ -32,46 +44,38 @@ export interface OrderItem {
   unit_price: number;
 }
 
-export function useRealtimeTables() {
+export function useRealtimeTables(establishmentId?: string) {
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchTables = async () => {
-    const { data } = await supabase
-      .from("restaurant_tables")
-      .select("*")
-      .order("table_number");
+    let query = supabase.from("restaurant_tables").select("*").order("table_number");
+    if (establishmentId) query = query.eq("establishment_id", establishmentId);
+    const { data } = await query;
     if (data) setTables(data as RestaurantTable[]);
     setLoading(false);
   };
 
   useEffect(() => {
     fetchTables();
-
     const channel = supabase
-      .channel("tables-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "restaurant_tables" },
-        () => fetchTables()
-      )
+      .channel(`tables-rt-${establishmentId || "all"}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "restaurant_tables" }, () => fetchTables())
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
-  }, []);
+  }, [establishmentId]);
 
   return { tables, loading, refetch: fetchTables };
 }
 
-export function useRealtimeOrders() {
+export function useRealtimeOrders(establishmentId?: string) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
 
   const fetchOrders = async () => {
-    const { data } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("status", "ativo");
+    let query = supabase.from("orders").select("*").eq("status", "ativo");
+    if (establishmentId) query = query.eq("establishment_id", establishmentId);
+    const { data } = await query;
     if (data) setOrders(data as Order[]);
   };
 
@@ -83,55 +87,66 @@ export function useRealtimeOrders() {
   useEffect(() => {
     fetchOrders();
     fetchOrderItems();
-
     const ch1 = supabase
-      .channel("orders-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
-        fetchOrders();
-        fetchOrderItems();
-      })
+      .channel(`orders-rt-${establishmentId || "all"}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => { fetchOrders(); fetchOrderItems(); })
       .subscribe();
-
     const ch2 = supabase
-      .channel("order-items-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => {
-        fetchOrderItems();
-      })
+      .channel(`oitems-rt-${establishmentId || "all"}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => fetchOrderItems())
       .subscribe();
-
-    return () => {
-      supabase.removeChannel(ch1);
-      supabase.removeChannel(ch2);
-    };
-  }, []);
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
+  }, [establishmentId]);
 
   return { orders, orderItems, refetchOrders: fetchOrders, refetchOrderItems: fetchOrderItems };
 }
 
-export function useMenuItems() {
+export function useMenuItems(establishmentId?: string) {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchItems = async () => {
-    const { data } = await supabase
-      .from("menu_items")
-      .select("*")
-      .order("category")
-      .order("name");
+    let query = supabase.from("menu_items").select("*").order("category").order("name");
+    if (establishmentId) query = query.eq("establishment_id", establishmentId);
+    const { data } = await query;
     if (data) setItems(data as MenuItem[]);
     setLoading(false);
   };
 
   useEffect(() => {
     fetchItems();
-
     const channel = supabase
-      .channel("menu-realtime")
+      .channel(`menu-rt-${establishmentId || "all"}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "menu_items" }, () => fetchItems())
       .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [establishmentId]);
 
+  return { items, loading, refetch: fetchItems };
+}
+
+export function useEstablishments() {
+  const [establishments, setEstablishments] = useState<Establishment[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchEstablishments = async () => {
+    const { data } = await supabase.from("establishments").select("*").order("created_at", { ascending: false });
+    if (data) setEstablishments(data as Establishment[]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchEstablishments();
+    const channel = supabase
+      .channel("establishments-rt")
+      .on("postgres_changes", { event: "*", schema: "public", table: "establishments" }, () => fetchEstablishments())
+      .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, []);
 
-  return { items, loading, refetch: fetchItems };
+  return { establishments, loading, refetch: fetchEstablishments };
+}
+
+export function isEstablishmentActive(est: Establishment): boolean {
+  return est.active && new Date(est.paid_until) > new Date();
 }
