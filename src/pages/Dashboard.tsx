@@ -75,6 +75,7 @@ const Dashboard = () => {
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemCategory, setNewItemCategory] = useState("Geral");
+  const [newItemImage, setNewItemImage] = useState<File | null>(null);
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
 
