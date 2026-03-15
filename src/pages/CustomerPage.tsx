@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTables, useRealtimeOrders, useMenuItems, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
 import { Button } from "@/components/ui/button";
-import { UtensilsCrossed, Plus, Minus, ShoppingCart, CheckCircle, ArrowLeft, AlertTriangle, Clock, Truck } from "lucide-react";
+import { UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle } from "lucide-react";
+import FloatingOrderStatus from "@/components/customer/FloatingOrderStatus";
 import { toast } from "sonner";
 
 const CustomerPage = () => {
@@ -50,7 +51,7 @@ const CustomerPage = () => {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [sending, setSending] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
-  const [step, setStep] = useState<"select-table" | "menu" | "tracking">(preselectedTable ? "menu" : "select-table");
+  const [step, setStep] = useState<"select-table" | "menu">(preselectedTable ? "menu" : "select-table");
 
   // Set preselected table via useEffect to avoid setState during render
   useEffect(() => {
@@ -114,7 +115,6 @@ const CustomerPage = () => {
       if (tableError) console.error("Table update error:", tableError);
 
       setCurrentOrderId(order.id);
-      setStep("tracking");
       setCart({});
       toast.success("Pedido enviado!");
     } catch (err: any) {
@@ -125,11 +125,7 @@ const CustomerPage = () => {
     }
   };
 
-  // Get current order status from realtime orders
   const currentOrder = currentOrderId ? orders.find(o => o.id === currentOrderId) : null;
-  // Also check if table has any active orders for status display
-  const tableActiveOrders = selectedTable ? orders.filter(o => o.table_id === selectedTable && !["fechado"].includes(o.status)) : [];
-  const latestOrder = currentOrder || (tableActiveOrders.length > 0 ? tableActiveOrders[tableActiveOrders.length - 1] : null);
 
   if (estLoading || tablesLoading || menuLoading) {
     return (
@@ -189,55 +185,7 @@ const CustomerPage = () => {
     );
   }
 
-  if (step === "tracking") {
-    const orderStatus = latestOrder?.status || "preparando";
-    const isPreparing = orderStatus === "preparando";
-    const isOnTheWay = orderStatus === "a_caminho";
-    const isDelivered = orderStatus === "entregue";
-
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="text-center max-w-sm w-full">
-          {isPreparing && (
-            <>
-              <div className="relative mx-auto w-24 h-24 mb-6">
-                <div className="absolute inset-0 rounded-full border-4 border-warning/30 animate-ping" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Clock className="h-12 w-12 text-warning" />
-                </div>
-              </div>
-              <h2 className="font-heading font-bold text-2xl text-foreground">Preparando Seu Pedido</h2>
-              <p className="text-lg text-warning font-semibold mt-2 animate-pulse">AGUARDE</p>
-              <p className="text-sm text-muted-foreground mt-4">Mesa {selectedTableNumber} — {estData.name}</p>
-            </>
-          )}
-          {isOnTheWay && (
-            <>
-              <div className="relative mx-auto w-24 h-24 mb-6">
-                <div className="absolute inset-0 rounded-full border-4 border-success/30 animate-ping" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Truck className="h-12 w-12 text-success" />
-                </div>
-              </div>
-              <h2 className="font-heading font-bold text-2xl text-foreground">Concluído</h2>
-              <p className="text-lg text-success font-semibold mt-2 animate-pulse">A CAMINHO</p>
-              <p className="text-sm text-muted-foreground mt-4">Mesa {selectedTableNumber} — {estData.name}</p>
-            </>
-          )}
-          {isDelivered && (
-            <>
-              <CheckCircle className="h-16 w-16 text-success mx-auto mb-4" />
-              <h2 className="font-heading font-bold text-2xl text-foreground">Pedido Entregue!</h2>
-              <p className="text-sm text-muted-foreground mt-2">Mesa {selectedTableNumber} — Bom apetite!</p>
-            </>
-          )}
-          <Button variant="cta" size="xl" className="mt-8 w-full" onClick={() => { setCurrentOrderId(null); setStep("menu"); }}>
-            Fazer Novo Pedido
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  // Removed full-page tracking step — now using floating overlay
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -295,6 +243,14 @@ const CustomerPage = () => {
             {sending ? "Enviando..." : `Enviar Pedido (${cartCount}) — R$ ${cartTotal.toFixed(2)}`}
           </Button>
         </div>
+      )}
+      {currentOrderId && selectedTableNumber && (
+        <FloatingOrderStatus
+          orderId={currentOrderId}
+          tableNumber={selectedTableNumber}
+          onClose={() => setCurrentOrderId(null)}
+          onNewOrder={() => { setCurrentOrderId(null); setCart({}); }}
+        />
       )}
     </div>
   );
