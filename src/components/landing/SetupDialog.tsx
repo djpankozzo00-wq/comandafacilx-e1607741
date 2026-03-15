@@ -24,6 +24,7 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
   const [tableCount, setTableCount] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [expiredEstName, setExpiredEstName] = useState("");
   const navigate = useNavigate();
 
   const alreadyRegistered = !!localStorage.getItem(REGISTERED_KEY);
