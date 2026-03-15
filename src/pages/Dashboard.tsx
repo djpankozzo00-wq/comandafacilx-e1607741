@@ -449,6 +449,67 @@ const Dashboard = () => {
             </div>
           </div>
         )}
+
+        {activeTab === "vendas" && (
+          <div className="space-y-4">
+            <div className="bg-card rounded-xl p-6 shadow-card">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-heading font-semibold text-foreground flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-primary" /> Resumo de Vendas — Hoje
+                </h3>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={fetchDailySales}>
+                  <RefreshCw className="h-4 w-4 text-primary" />
+                </Button>
+              </div>
+
+              {salesLoading ? (
+                <p className="text-muted-foreground text-sm animate-pulse">Carregando...</p>
+              ) : dailySales.length === 0 ? (
+                <p className="text-muted-foreground text-sm">Nenhuma venda finalizada hoje.</p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                    <div className="bg-muted rounded-lg p-4 text-center">
+                      <p className="text-2xl font-heading font-bold text-primary">{dailySales.length}</p>
+                      <p className="text-xs text-muted-foreground">Pedidos</p>
+                    </div>
+                    <div className="bg-muted rounded-lg p-4 text-center">
+                      <p className="text-2xl font-heading font-bold text-success">
+                        R$ {dailySales.reduce((s, o) => s + o.total, 0).toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">Total do Dia</p>
+                    </div>
+                    <div className="bg-muted rounded-lg p-4 text-center">
+                      <p className="text-2xl font-heading font-bold text-foreground">
+                        R$ {(dailySales.reduce((s, o) => s + o.total, 0) / dailySales.length).toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">Ticket Médio</p>
+                    </div>
+                  </div>
+
+                  <h4 className="font-heading font-semibold text-foreground text-sm mb-3">Pedidos Finalizados</h4>
+                  <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+                    {dailySales.map((sale) => (
+                      <div key={sale.orderId} className="border border-border rounded-lg p-3">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs text-muted-foreground">{sale.time}</span>
+                          <span className="font-semibold text-primary text-sm">R$ {sale.total.toFixed(2)}</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {sale.items.map((i, idx) => (
+                            <span key={idx}>
+                              {i.qty}x {i.name}{idx < sale.items.length - 1 ? " • " : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Table Detail / Order Control Dialog */}
