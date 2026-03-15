@@ -55,6 +55,16 @@ const Dashboard = () => {
     return () => { supabase.removeChannel(channel); };
   }, [navigate]);
 
+  // Auto-refresh tables every 3 seconds
+  useEffect(() => {
+    if (!estId) return;
+    const interval = setInterval(() => {
+      refetchTables();
+      refetchOrders();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [estId]);
+
   const { tables, loading: tablesLoading, refetch: refetchTables } = useRealtimeTables(estId || undefined);
   const { orders, orderItems, refetchOrders } = useRealtimeOrders(estId || undefined);
   const { items: menuItems, refetch: refetchMenu } = useMenuItems(estId || undefined);
