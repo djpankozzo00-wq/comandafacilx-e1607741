@@ -26,6 +26,7 @@ export interface MenuItem {
   category: string;
   available: boolean;
   establishment_id: string | null;
+  image_url: string | null;
 }
 
 export interface Order {

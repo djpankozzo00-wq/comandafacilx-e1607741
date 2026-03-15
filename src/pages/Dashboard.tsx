@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw,
+  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -75,6 +75,7 @@ const Dashboard = () => {
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemCategory, setNewItemCategory] = useState("Geral");
+  const [newItemImage, setNewItemImage] = useState<File | null>(null);
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
 
@@ -150,12 +151,34 @@ const Dashboard = () => {
     if (!newItemName.trim() || !newItemPrice || !estId) return;
     const price = parseFloat(newItemPrice);
     if (isNaN(price) || price <= 0) { toast.error("Preço inválido."); return; }
+
+    let image_url: string | null = null;
+    if (newItemImage) {
+      const ext = newItemImage.name.split('.').pop();
+      const path = `${estId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("menu-images").upload(path, newItemImage);
+      if (error) { toast.error("Erro ao enviar imagem."); return; }
+      const { data: urlData } = supabase.storage.from("menu-images").getPublicUrl(path);
+      image_url = urlData.publicUrl;
+    }
+
     await supabase.from("menu_items").insert({
-      name: newItemName.trim(), price, category: newItemCategory.trim() || "Geral", available: true, establishment_id: estId,
+      name: newItemName.trim(), price, category: newItemCategory.trim() || "Geral", available: true, establishment_id: estId, image_url,
     });
-    setNewItemName(""); setNewItemPrice(""); setNewItemCategory("Geral");
+    setNewItemName(""); setNewItemPrice(""); setNewItemCategory("Geral"); setNewItemImage(null);
     refetchMenu();
     toast.success("Item adicionado!");
+  };
+
+  const handleUploadImage = async (item: MenuItem, file: File) => {
+    const ext = file.name.split('.').pop();
+    const path = `${estId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("menu-images").upload(path, file);
+    if (error) { toast.error("Erro ao enviar imagem."); return; }
+    const { data: urlData } = supabase.storage.from("menu-images").getPublicUrl(path);
+    await supabase.from("menu_items").update({ image_url: urlData.publicUrl }).eq("id", item.id);
+    refetchMenu();
+    toast.success("Imagem atualizada!");
   };
 
   const handleDeleteMenuItem = async (id: string) => {
@@ -305,7 +328,7 @@ const Dashboard = () => {
           <div className="space-y-6">
             <div className="bg-card rounded-xl p-6 shadow-card">
               <h3 className="font-heading font-semibold text-foreground mb-4">Adicionar Item</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                 <div>
                   <Label className="text-xs text-muted-foreground">Nome</Label>
                   <Input placeholder="Ex: Hambúrguer" value={newItemName} onChange={(e) => setNewItemName(e.target.value)} />
@@ -317,6 +340,14 @@ const Dashboard = () => {
                 <div>
                   <Label className="text-xs text-muted-foreground">Categoria</Label>
                   <Input placeholder="Geral" value={newItemCategory} onChange={(e) => setNewItemCategory(e.target.value)} />
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Imagem</Label>
+                  <label className="flex items-center gap-2 cursor-pointer border border-border rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors">
+                    <ImagePlus className="h-4 w-4 text-primary" />
+                    {newItemImage ? newItemImage.name.slice(0, 15) + "..." : "Escolher foto"}
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setNewItemImage(e.target.files?.[0] || null)} />
+                  </label>
                 </div>
                 <div className="flex items-end">
                   <Button variant="cta" className="w-full" onClick={handleAddMenuItem}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
@@ -331,11 +362,24 @@ const Dashboard = () => {
                 <div className="space-y-2">
                   {menuItems.map((item) => (
                     <div key={item.id} className={`flex items-center justify-between rounded-lg border border-border p-3 ${!item.available ? "opacity-50" : ""}`}>
-                      <div>
-                        <p className="font-medium text-foreground text-sm">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">{item.category} • R$ {item.price.toFixed(2)}</p>
+                      <div className="flex items-center gap-3">
+                        {item.image_url ? (
+                          <img src={item.image_url} alt={item.name} className="w-12 h-12 rounded-lg object-cover" />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
+                            <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div>
+                          <p className="font-medium text-foreground text-sm">{item.name}</p>
+                          <p className="text-xs text-muted-foreground">{item.category} • R$ {item.price.toFixed(2)}</p>
+                        </div>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 items-center">
+                        <label className="cursor-pointer">
+                          <ImagePlus className="h-4 w-4 text-primary hover:text-primary/80 transition-colors" />
+                          <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) handleUploadImage(item, e.target.files[0]); }} />
+                        </label>
                         <Button variant="outline" size="sm" onClick={() => handleToggleAvailability(item)}>
                           {item.available ? "Desativar" : "Ativar"}
                         </Button>
