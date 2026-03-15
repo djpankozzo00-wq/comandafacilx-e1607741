@@ -41,6 +41,18 @@ const SuperAdminPage = () => {
     toast.success(`+${days} dias adicionados para ${est.name}!`);
   };
 
+  const removeDays = async (est: Establishment, days: number) => {
+    const currentPaidUntil = new Date(est.paid_until);
+    const newPaidUntil = new Date(currentPaidUntil.getTime() - days * 24 * 60 * 60 * 1000);
+
+    await supabase.from("establishments").update({
+      paid_until: newPaidUntil.toISOString(),
+    }).eq("id", est.id);
+
+    refetch();
+    toast.success(`-${days} dia(s) removido(s) de ${est.name}!`);
+  };
+
   const renewAccess = async () => {
     if (!selectedEst) return;
     const days = parseInt(renewDays);
