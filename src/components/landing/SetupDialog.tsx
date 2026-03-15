@@ -148,6 +148,7 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
     setPassword("");
     setTableCount("");
     setError("");
+    setExpiredEstName("");
   };
 
   return (
