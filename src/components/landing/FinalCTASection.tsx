@@ -1,7 +1,11 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 
-const FinalCTASection = () => {
+interface FinalCTASectionProps {
+  onCtaClick: () => void;
+}
+
+const FinalCTASection = ({ onCtaClick }: FinalCTASectionProps) => {
   return (
     <section className="section-padding">
       <div className="container mx-auto px-4">
@@ -18,7 +22,7 @@ const FinalCTASection = () => {
             Transforme a gestão do seu restaurante hoje.
           </p>
           <div className="mt-10">
-            <Button variant="cta" size="xl">
+            <Button variant="cta" size="xl" onClick={onCtaClick}>
               COMEÇAR TESTE GRÁTIS
             </Button>
           </div>

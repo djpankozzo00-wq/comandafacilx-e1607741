@@ -3,7 +3,11 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle, TrendingUp, BarChart3, Zap } from "lucide-react";
 import heroDashboard from "@/assets/hero-dashboard.png";
 
-const HeroSection = () => {
+interface HeroSectionProps {
+  onCtaClick: () => void;
+}
+
+const HeroSection = ({ onCtaClick }: HeroSectionProps) => {
   return (
     <section className="relative pt-24 pb-16 md:pt-32 md:pb-24 overflow-hidden">
       <div className="container mx-auto px-4">
@@ -40,7 +44,7 @@ const HeroSection = () => {
             </div>
 
             <div className="mt-8">
-              <Button variant="cta" size="xl">
+              <Button variant="cta" size="xl" onClick={onCtaClick}>
                 TESTE GRÁTIS AGORA
               </Button>
               <p className="mt-3 text-sm text-muted-foreground">
