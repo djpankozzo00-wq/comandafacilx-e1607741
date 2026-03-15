@@ -9,11 +9,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus,
+  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
 
-type AdminTab = "mesas" | "cardapio";
+type AdminTab = "mesas" | "cardapio" | "vendas";
 
 const statusConfig: Record<string, { bg: string; dot: string; label: string }> = {
   livre: { bg: "border-success/30 bg-success/5", dot: "bg-success", label: "Livre" },
@@ -78,6 +78,58 @@ const Dashboard = () => {
   const [newItemImage, setNewItemImage] = useState<File | null>(null);
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
+
+  // Daily sales data
+  const [dailySales, setDailySales] = useState<{ orderId: string; items: { name: string; qty: number; total: number }[]; total: number; time: string }[]>([]);
+  const [salesLoading, setSalesLoading] = useState(false);
+
+  const fetchDailySales = async () => {
+    if (!estId) return;
+    setSalesLoading(true);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const { data: closedOrders } = await supabase
+      .from("orders")
+      .select("*")
+      .eq("establishment_id", estId)
+      .eq("status", "fechado")
+      .gte("created_at", today.toISOString())
+      .order("created_at", { ascending: false });
+
+    if (!closedOrders || closedOrders.length === 0) {
+      setDailySales([]);
+      setSalesLoading(false);
+      return;
+    }
+
+    const orderIds = closedOrders.map((o) => o.id);
+    const { data: allItems } = await supabase
+      .from("order_items")
+      .select("*")
+      .in("order_id", orderIds);
+
+    const sales = closedOrders.map((order) => {
+      const oItems = (allItems || []).filter((i) => i.order_id === order.id);
+      const items = oItems.map((oi) => {
+        const mi = menuItems.find((m) => m.id === oi.menu_item_id);
+        return { name: mi?.name || "Item", qty: oi.quantity, total: oi.unit_price * oi.quantity };
+      });
+      return {
+        orderId: order.id,
+        items,
+        total: items.reduce((s, i) => s + i.total, 0),
+        time: new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      };
+    });
+
+    setDailySales(sales);
+    setSalesLoading(false);
+  };
+
+  useEffect(() => {
+    if (activeTab === "vendas") fetchDailySales();
+  }, [activeTab, estId]);
 
   const getTableOrderInfo = (tableId: string) => {
     const tableOrders = orders.filter((o) => o.table_id === tableId);
@@ -285,6 +337,9 @@ const Dashboard = () => {
           <Button variant={activeTab === "cardapio" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("cardapio")}>
             <Settings className="h-4 w-4 mr-1" /> Cardápio
           </Button>
+          <Button variant={activeTab === "vendas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("vendas")}>
+            <BarChart3 className="h-4 w-4 mr-1" /> Vendas
+          </Button>
           <Button variant="outline" size="sm" onClick={copyLink} className="ml-auto">
             <LinkIcon className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Link Clientes</span>
           </Button>
@@ -390,6 +445,67 @@ const Dashboard = () => {
                     </div>
                   ))}
                 </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "vendas" && (
+          <div className="space-y-4">
+            <div className="bg-card rounded-xl p-6 shadow-card">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-heading font-semibold text-foreground flex items-center gap-2">
+                  <BarChart3 className="h-5 w-5 text-primary" /> Resumo de Vendas — Hoje
+                </h3>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={fetchDailySales}>
+                  <RefreshCw className="h-4 w-4 text-primary" />
+                </Button>
+              </div>
+
+              {salesLoading ? (
+                <p className="text-muted-foreground text-sm animate-pulse">Carregando...</p>
+              ) : dailySales.length === 0 ? (
+                <p className="text-muted-foreground text-sm">Nenhuma venda finalizada hoje.</p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
+                    <div className="bg-muted rounded-lg p-4 text-center">
+                      <p className="text-2xl font-heading font-bold text-primary">{dailySales.length}</p>
+                      <p className="text-xs text-muted-foreground">Pedidos</p>
+                    </div>
+                    <div className="bg-muted rounded-lg p-4 text-center">
+                      <p className="text-2xl font-heading font-bold text-success">
+                        R$ {dailySales.reduce((s, o) => s + o.total, 0).toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">Total do Dia</p>
+                    </div>
+                    <div className="bg-muted rounded-lg p-4 text-center">
+                      <p className="text-2xl font-heading font-bold text-foreground">
+                        R$ {(dailySales.reduce((s, o) => s + o.total, 0) / dailySales.length).toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">Ticket Médio</p>
+                    </div>
+                  </div>
+
+                  <h4 className="font-heading font-semibold text-foreground text-sm mb-3">Pedidos Finalizados</h4>
+                  <div className="space-y-2 max-h-[50vh] overflow-y-auto">
+                    {dailySales.map((sale) => (
+                      <div key={sale.orderId} className="border border-border rounded-lg p-3">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs text-muted-foreground">{sale.time}</span>
+                          <span className="font-semibold text-primary text-sm">R$ {sale.total.toFixed(2)}</span>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {sale.items.map((i, idx) => (
+                            <span key={idx}>
+                              {i.qty}x {i.name}{idx < sale.items.length - 1 ? " • " : ""}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           </div>
