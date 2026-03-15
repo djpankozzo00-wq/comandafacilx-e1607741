@@ -52,16 +52,19 @@ const CustomerPage = () => {
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [step, setStep] = useState<"select-table" | "menu" | "tracking">(preselectedTable ? "menu" : "select-table");
 
+  // Set preselected table via useEffect to avoid setState during render
+  useEffect(() => {
+    if (preselectedTable && !selectedTable && tables.length > 0) {
+      const found = tables.find((t) => t.table_number === parseInt(preselectedTable));
+      if (found) setSelectedTable(found.id);
+    }
+  }, [preselectedTable, tables, selectedTable]);
+
   const handleSelectTable = (tableId: string, tableNumber: number) => {
     setSelectedTable(tableId);
     setSelectedTableNumber(tableNumber);
     setStep("menu");
   };
-
-  if (preselectedTable && !selectedTable && tables.length > 0) {
-    const found = tables.find((t) => t.table_number === parseInt(preselectedTable));
-    if (found) setSelectedTable(found.id);
-  }
 
   const updateCart = (itemId: string, delta: number) => {
     setCart((prev) => {
