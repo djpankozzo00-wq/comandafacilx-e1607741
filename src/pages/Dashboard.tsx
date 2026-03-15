@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-type AdminTab = "mesas" | "cardapio";
+type AdminTab = "mesas" | "cardapio" | "vendas";
 
 const statusConfig: Record<string, { bg: string; dot: string; label: string }> = {
   livre: { bg: "border-success/30 bg-success/5", dot: "bg-success", label: "Livre" },
