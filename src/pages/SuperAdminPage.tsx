@@ -187,6 +187,13 @@ const SuperAdminPage = () => {
                       <Plus className="h-3 w-3 mr-1" /> +15 dias
                     </Button>
                     <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => removeDays(est, 1)}
+                    >
+                      <MinusCircle className="h-3 w-3 mr-1" /> -1 dia
+                    </Button>
+                    <Button
                       variant="outline"
                       size="sm"
                       onClick={() => { setSelectedEst(est); setRenewDays("15"); setRenewDialogOpen(true); }}
