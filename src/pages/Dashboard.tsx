@@ -337,6 +337,9 @@ const Dashboard = () => {
           <Button variant={activeTab === "cardapio" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("cardapio")}>
             <Settings className="h-4 w-4 mr-1" /> Cardápio
           </Button>
+          <Button variant={activeTab === "vendas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("vendas")}>
+            <BarChart3 className="h-4 w-4 mr-1" /> Vendas
+          </Button>
           <Button variant="outline" size="sm" onClick={copyLink} className="ml-auto">
             <LinkIcon className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Link Clientes</span>
           </Button>
