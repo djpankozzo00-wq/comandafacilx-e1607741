@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus,
+  Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus, Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -25,6 +25,20 @@ const SuperAdminPage = () => {
     await supabase.from("establishments").update({ active: !est.active }).eq("id", est.id);
     refetch();
     toast.success(est.active ? "Estabelecimento desativado!" : "Estabelecimento ativado!");
+  };
+
+  const quickRenew = async (est: Establishment, days: number) => {
+    const currentPaidUntil = new Date(est.paid_until);
+    const baseDate = currentPaidUntil > new Date() ? currentPaidUntil : new Date();
+    const newPaidUntil = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+
+    await supabase.from("establishments").update({
+      paid_until: newPaidUntil.toISOString(),
+      active: true,
+    }).eq("id", est.id);
+
+    refetch();
+    toast.success(`+${days} dias adicionados para ${est.name}!`);
   };
 
   const renewAccess = async () => {
@@ -57,7 +71,6 @@ const SuperAdminPage = () => {
   );
 
   const activeCount = establishments.filter((e) => isEstablishmentActive(e)).length;
-  const totalRevenue = establishments.length * 75; // simplified
 
   if (loading) {
     return (
@@ -155,11 +168,18 @@ const SuperAdminPage = () => {
                       {est.active ? "Desligar" : "Ligar"}
                     </Button>
                     <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => quickRenew(est, 15)}
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> +15 dias
+                    </Button>
+                    <Button
                       variant="outline"
                       size="sm"
                       onClick={() => { setSelectedEst(est); setRenewDays("15"); setRenewDialogOpen(true); }}
                     >
-                      <CalendarPlus className="h-3 w-3 mr-1" /> Renovar
+                      <CalendarPlus className="h-3 w-3 mr-1" /> Manual
                     </Button>
                   </div>
                 </div>
@@ -175,11 +195,11 @@ const SuperAdminPage = () => {
         </div>
       </div>
 
-      {/* Renew Dialog */}
+      {/* Renew Dialog (Manual) */}
       <Dialog open={renewDialogOpen} onOpenChange={setRenewDialogOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-heading">Renovar Acesso</DialogTitle>
+            <DialogTitle className="font-heading">Renovação Manual</DialogTitle>
             <DialogDescription>{selectedEst?.name}</DialogDescription>
           </DialogHeader>
           <div className="mt-4 space-y-3">
