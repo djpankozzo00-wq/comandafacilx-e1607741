@@ -79,6 +79,58 @@ const Dashboard = () => {
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
 
+  // Daily sales data
+  const [dailySales, setDailySales] = useState<{ orderId: string; items: { name: string; qty: number; total: number }[]; total: number; time: string }[]>([]);
+  const [salesLoading, setSalesLoading] = useState(false);
+
+  const fetchDailySales = async () => {
+    if (!estId) return;
+    setSalesLoading(true);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const { data: closedOrders } = await supabase
+      .from("orders")
+      .select("*")
+      .eq("establishment_id", estId)
+      .eq("status", "fechado")
+      .gte("created_at", today.toISOString())
+      .order("created_at", { ascending: false });
+
+    if (!closedOrders || closedOrders.length === 0) {
+      setDailySales([]);
+      setSalesLoading(false);
+      return;
+    }
+
+    const orderIds = closedOrders.map((o) => o.id);
+    const { data: allItems } = await supabase
+      .from("order_items")
+      .select("*")
+      .in("order_id", orderIds);
+
+    const sales = closedOrders.map((order) => {
+      const oItems = (allItems || []).filter((i) => i.order_id === order.id);
+      const items = oItems.map((oi) => {
+        const mi = menuItems.find((m) => m.id === oi.menu_item_id);
+        return { name: mi?.name || "Item", qty: oi.quantity, total: oi.unit_price * oi.quantity };
+      });
+      return {
+        orderId: order.id,
+        items,
+        total: items.reduce((s, i) => s + i.total, 0),
+        time: new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+      };
+    });
+
+    setDailySales(sales);
+    setSalesLoading(false);
+  };
+
+  useEffect(() => {
+    if (activeTab === "vendas") fetchDailySales();
+  }, [activeTab, estId]);
+
   const getTableOrderInfo = (tableId: string) => {
     const tableOrders = orders.filter((o) => o.table_id === tableId);
     const items = orderItems.filter((oi) => tableOrders.some((o) => o.id === oi.order_id));
