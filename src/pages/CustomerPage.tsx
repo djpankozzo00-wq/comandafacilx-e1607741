@@ -51,7 +51,7 @@ const CustomerPage = () => {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [sending, setSending] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
-  const [step, setStep] = useState<"select-table" | "menu" | "tracking">(preselectedTable ? "menu" : "select-table");
+  const [step, setStep] = useState<"select-table" | "menu">(preselectedTable ? "menu" : "select-table");
 
   // Set preselected table via useEffect to avoid setState during render
   useEffect(() => {
