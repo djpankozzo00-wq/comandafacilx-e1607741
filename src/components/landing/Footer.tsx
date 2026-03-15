@@ -1,15 +1,22 @@
 import { UtensilsCrossed } from "lucide-react";
 
-const Footer = () => {
+interface FooterProps {
+  onLogoClick?: () => void;
+}
+
+const Footer = ({ onLogoClick }: FooterProps) => {
   return (
     <footer className="border-t border-border py-12">
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-3 gap-8">
           <div>
-            <div className="flex items-center gap-2 mb-4">
+            <button
+              onClick={onLogoClick}
+              className="flex items-center gap-2 mb-4 select-none"
+            >
               <UtensilsCrossed className="h-5 w-5 text-primary" />
               <span className="font-heading font-bold text-foreground">ComandaFácil</span>
-            </div>
+            </button>
             <p className="text-sm text-muted-foreground">
               Comanda Eletrônica Inteligente para restaurantes modernos.
             </p>
