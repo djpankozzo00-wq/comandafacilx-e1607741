@@ -124,7 +124,8 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
     }
 
     if (!est.active || new Date(est.paid_until) <= new Date()) {
-      setError("Seu acesso está suspenso. Entre em contato com o administrador.");
+      setError("expired");
+      setExpiredEstName(est.name);
       setLoading(false);
       return;
     }
