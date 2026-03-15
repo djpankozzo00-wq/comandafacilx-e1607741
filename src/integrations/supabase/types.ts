@@ -14,11 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      establishments: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          paid_until: string
+          password: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          paid_until?: string
+          password: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          paid_until?: string
+          password?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       menu_items: {
         Row: {
           available: boolean
           category: string
           created_at: string
+          establishment_id: string | null
           id: string
           name: string
           price: number
@@ -28,6 +59,7 @@ export type Database = {
           available?: boolean
           category?: string
           created_at?: string
+          establishment_id?: string | null
           id?: string
           name: string
           price: number
@@ -37,12 +69,21 @@ export type Database = {
           available?: boolean
           category?: string
           created_at?: string
+          establishment_id?: string | null
           id?: string
           name?: string
           price?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_items: {
         Row: {
@@ -89,6 +130,7 @@ export type Database = {
       orders: {
         Row: {
           created_at: string
+          establishment_id: string | null
           id: string
           status: string
           table_id: string
@@ -96,6 +138,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          establishment_id?: string | null
           id?: string
           status?: string
           table_id: string
@@ -103,12 +146,20 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          establishment_id?: string | null
           id?: string
           status?: string
           table_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_table_id_fkey"
             columns: ["table_id"]
@@ -121,6 +172,7 @@ export type Database = {
       restaurant_tables: {
         Row: {
           created_at: string
+          establishment_id: string | null
           id: string
           status: string
           table_number: number
@@ -128,6 +180,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          establishment_id?: string | null
           id?: string
           status?: string
           table_number: number
@@ -135,12 +188,21 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          establishment_id?: string | null
           id?: string
           status?: string
           table_number?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_tables_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
