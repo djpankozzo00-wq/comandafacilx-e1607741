@@ -2,7 +2,11 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { UtensilsCrossed } from "lucide-react";
 
-const StickyHeader = () => {
+interface StickyHeaderProps {
+  onCtaClick: () => void;
+}
+
+const StickyHeader = ({ onCtaClick }: StickyHeaderProps) => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -28,7 +32,7 @@ const StickyHeader = () => {
           <a href="#dispositivos" className="hover:text-foreground transition-colors">Dispositivos</a>
           <a href="#resultados" className="hover:text-foreground transition-colors">Resultados</a>
         </nav>
-        <Button variant="cta" size="sm">
+        <Button variant="cta" size="sm" onClick={onCtaClick}>
           TESTE GRÁTIS
         </Button>
       </div>
