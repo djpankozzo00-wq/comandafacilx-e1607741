@@ -9,16 +9,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, Copy, AlertTriangle, Clock,
+  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
 type AdminTab = "mesas" | "cardapio";
 
-const statusConfig = {
+const statusConfig: Record<string, { bg: string; dot: string; label: string }> = {
   livre: { bg: "border-success/30 bg-success/5", dot: "bg-success", label: "Livre" },
   ocupada: { bg: "border-warning/30 bg-warning/5", dot: "bg-warning", label: "Ocupada" },
   aberta: { bg: "border-primary/30 bg-primary/5", dot: "bg-primary", label: "Conta Aberta" },
+  entregue: { bg: "border-orange-400/30 bg-orange-400/5", dot: "bg-orange-400", label: "Entregue" },
 };
 
 const Dashboard = () => {
@@ -32,7 +33,6 @@ const Dashboard = () => {
     if (!id) { navigate("/"); return; }
     setEstId(id);
 
-    // Fetch establishment data
     const fetchEst = async () => {
       const { data } = await supabase.from("establishments").select("*").eq("id", id).single();
       if (data) {
@@ -43,7 +43,6 @@ const Dashboard = () => {
     };
     fetchEst();
 
-    // Listen for changes
     const channel = supabase
       .channel("est-status-" + id)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "establishments", filter: `id=eq.${id}` }, (payload) => {
@@ -57,15 +56,17 @@ const Dashboard = () => {
   }, [navigate]);
 
   const { tables, loading: tablesLoading, refetch: refetchTables } = useRealtimeTables(estId || undefined);
-  const { orders, orderItems } = useRealtimeOrders(estId || undefined);
+  const { orders, orderItems, refetchOrders } = useRealtimeOrders(estId || undefined);
   const { items: menuItems, refetch: refetchMenu } = useMenuItems(estId || undefined);
 
   const [activeTab, setActiveTab] = useState<AdminTab>("mesas");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
-  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const [tableDialogOpen, setTableDialogOpen] = useState(false);
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemCategory, setNewItemCategory] = useState("Geral");
+  const [newTableCount, setNewTableCount] = useState("1");
+  const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
 
   const getTableOrderInfo = (tableId: string) => {
     const tableOrders = orders.filter((o) => o.table_id === tableId);
@@ -75,19 +76,64 @@ const Dashboard = () => {
       const menuItem = menuItems.find((m) => m.id === oi.menu_item_id);
       return { name: menuItem?.name || "Item", quantity: oi.quantity, unitPrice: oi.unit_price, total: oi.unit_price * oi.quantity };
     });
-    return { total, items: itemDetails, orderIds: tableOrders.map((o) => o.id) };
+    return { total, items: itemDetails, orders: tableOrders };
   };
 
-  const handleCloseTable = async () => {
+  const getTableActiveOrders = (tableId: string) => {
+    return orders.filter((o) => o.table_id === tableId && o.status !== "fechado");
+  };
+
+  const handleUpdateOrderStatus = async (orderId: string, newStatus: string) => {
+    await supabase.from("orders").update({ status: newStatus }).eq("id", orderId);
+    
+    if (newStatus === "entregue" && selectedTableId) {
+      await supabase.from("restaurant_tables").update({ status: "entregue" }).eq("id", selectedTableId);
+    }
+    
+    refetchOrders();
+    refetchTables();
+    toast.success(
+      newStatus === "preparando" ? "Pedido em preparo!" :
+      newStatus === "a_caminho" ? "Pedido a caminho!" :
+      newStatus === "entregue" ? "Pedido entregue!" : "Status atualizado!"
+    );
+  };
+
+  const handleFinalizeTable = async () => {
     if (!selectedTableId) return;
-    const { orderIds } = getTableOrderInfo(selectedTableId);
-    for (const orderId of orderIds) {
-      await supabase.from("orders").update({ status: "fechado" }).eq("id", orderId);
+    const tableOrders = orders.filter((o) => o.table_id === selectedTableId);
+    for (const order of tableOrders) {
+      await supabase.from("orders").update({ status: "fechado" }).eq("id", order.id);
     }
     await supabase.from("restaurant_tables").update({ status: "livre" }).eq("id", selectedTableId);
-    setCloseDialogOpen(false);
+    setTableDialogOpen(false);
     setSelectedTableId(null);
-    toast.success("Mesa fechada!");
+    toast.success("Mesa finalizada e liberada!");
+  };
+
+  const handleAddTables = async () => {
+    if (!estId) return;
+    const count = parseInt(newTableCount);
+    if (!count || count < 1) { toast.error("Número inválido."); return; }
+    
+    const maxNumber = tables.length > 0 ? Math.max(...tables.map(t => t.table_number)) : 0;
+    const newTables = Array.from({ length: count }, (_, i) => ({
+      table_number: maxNumber + i + 1,
+      status: "livre",
+      establishment_id: estId,
+    }));
+    
+    await supabase.from("restaurant_tables").insert(newTables);
+    refetchTables();
+    setAddTableDialogOpen(false);
+    setNewTableCount("1");
+    toast.success(`${count} mesa(s) adicionada(s)!`);
+  };
+
+  const handleDeleteTable = async (tableId: string) => {
+    await supabase.from("restaurant_tables").delete().eq("id", tableId);
+    refetchTables();
+    toast.success("Mesa removida!");
   };
 
   const handleAddMenuItem = async () => {
@@ -122,12 +168,10 @@ const Dashboard = () => {
   };
 
   const daysLeft = estData ? Math.max(0, Math.ceil((new Date(estData.paid_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
-
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
-  const totalRevenue = tables.reduce((sum, t) => getTableOrderInfo(t.id).total, 0);
+  const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
 
-  // Blocked screen
   if (blocked) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
@@ -140,9 +184,7 @@ const Dashboard = () => {
           <p className="text-muted-foreground mt-2">
             Entre em contato com o administrador para renovar o acesso (R$ 75,00 / 15 dias).
           </p>
-          {estData && (
-            <p className="text-xs text-muted-foreground mt-4">ID: {estData.id}</p>
-          )}
+          {estData && <p className="text-xs text-muted-foreground mt-4">ID: {estData.id}</p>}
           <Button variant="outline" className="mt-6" onClick={handleLogout}>Voltar ao Início</Button>
         </div>
       </div>
@@ -185,7 +227,6 @@ const Dashboard = () => {
       </header>
 
       <div className="container mx-auto px-4 pt-4">
-        {/* ID + days info on mobile */}
         <div className="sm:hidden mb-3 bg-card rounded-lg p-3 shadow-card">
           <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
@@ -207,17 +248,21 @@ const Dashboard = () => {
 
         {activeTab === "mesas" && (
           <>
-            <div className="flex flex-wrap gap-4 text-xs mb-4">
+            <div className="flex flex-wrap items-center gap-4 text-xs mb-4">
               <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-success" /> Livre</span>
               <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-warning" /> Ocupada</span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-primary" /> Aberta</span>
+              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-primary" /> Conta Aberta</span>
+              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-orange-400" /> Entregue</span>
+              <Button variant="outline" size="sm" className="ml-auto" onClick={() => setAddTableDialogOpen(true)}>
+                <Plus className="h-4 w-4 mr-1" /> Adicionar Mesas
+              </Button>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
               {tables.map((table) => {
                 const cfg = statusConfig[table.status as keyof typeof statusConfig] || statusConfig.livre;
                 const info = getTableOrderInfo(table.id);
                 return (
-                  <button key={table.id} onClick={() => { if (table.status !== "livre") { setSelectedTableId(table.id); setCloseDialogOpen(true); } }}
+                  <button key={table.id} onClick={() => { setSelectedTableId(table.id); setTableDialogOpen(true); }}
                     className={`relative rounded-xl border-2 ${cfg.bg} p-4 flex flex-col items-center gap-1 transition-all duration-300 hover:scale-105 hover:shadow-card-hover cursor-pointer`}>
                     <span className={`absolute top-2 right-2 w-2.5 h-2.5 rounded-full ${cfg.dot} animate-pulse-dot`} />
                     <span className="font-heading font-bold text-foreground text-sm">Mesa {table.table_number}</span>
@@ -281,35 +326,112 @@ const Dashboard = () => {
         )}
       </div>
 
-      {/* Close Table Dialog */}
-      <Dialog open={closeDialogOpen} onOpenChange={setCloseDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+      {/* Table Detail / Order Control Dialog */}
+      <Dialog open={tableDialogOpen} onOpenChange={setTableDialogOpen}>
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-heading flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-primary" /> Mesa {selectedTableData?.table_number}
             </DialogTitle>
-            <DialogDescription>Itens consumidos nesta mesa.</DialogDescription>
+            <DialogDescription>
+              {selectedTableData?.status === "livre" ? "Mesa livre — sem pedidos ativos." : "Gerencie os pedidos desta mesa."}
+            </DialogDescription>
           </DialogHeader>
+
           {selectedTableId && (() => {
             const info = getTableOrderInfo(selectedTableId);
-            return (
-              <div className="space-y-2 mt-2">
-                {info.items.map((item, i) => (
-                  <div key={i} className="flex justify-between text-sm">
-                    <span className="text-foreground">{item.quantity}x {item.name}</span>
-                    <span className="text-muted-foreground">R$ {item.total.toFixed(2)}</span>
-                  </div>
-                ))}
-                <div className="border-t border-border pt-3 flex justify-between font-bold">
-                  <span className="text-foreground">Total</span>
-                  <span className="text-primary text-lg">R$ {info.total.toFixed(2)}</span>
+            const activeOrders = getTableActiveOrders(selectedTableId);
+            const tableStatus = selectedTableData?.status;
+
+            if (tableStatus === "livre") {
+              return (
+                <div className="space-y-4 mt-2">
+                  <p className="text-sm text-muted-foreground text-center py-4">Nenhum pedido ativo nesta mesa.</p>
+                  <Button variant="outline" className="w-full text-primary" size="sm" onClick={() => { handleDeleteTable(selectedTableId); setTableDialogOpen(false); }}>
+                    <Trash2 className="h-4 w-4 mr-1" /> Remover Mesa
+                  </Button>
                 </div>
+              );
+            }
+
+            return (
+              <div className="space-y-4 mt-2">
+                {/* Order items */}
+                <div className="space-y-2">
+                  {info.items.map((item, i) => (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span className="text-foreground">{item.quantity}x {item.name}</span>
+                      <span className="text-muted-foreground">R$ {item.total.toFixed(2)}</span>
+                    </div>
+                  ))}
+                  <div className="border-t border-border pt-3 flex justify-between font-bold">
+                    <span className="text-foreground">Total</span>
+                    <span className="text-primary text-lg">R$ {info.total.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                {/* Order status controls */}
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-foreground">Controle de Pedidos</h4>
+                  {activeOrders.map((order) => (
+                    <div key={order.id} className="rounded-lg border border-border p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">Pedido #{order.id.slice(0, 6)}</span>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                          order.status === "preparando" ? "bg-warning/10 text-warning" :
+                          order.status === "a_caminho" ? "bg-success/10 text-success" :
+                          order.status === "entregue" ? "bg-orange-400/10 text-orange-400" :
+                          "bg-muted text-muted-foreground"
+                        }`}>
+                          {order.status === "preparando" ? "Preparando" :
+                           order.status === "a_caminho" ? "A Caminho" :
+                           order.status === "entregue" ? "Entregue" :
+                           order.status}
+                        </span>
+                      </div>
+                      <div className="flex gap-2 flex-wrap">
+                        {order.status === "preparando" && (
+                          <Button size="sm" variant="outline" onClick={() => handleUpdateOrderStatus(order.id, "a_caminho")}>
+                            <Truck className="h-3 w-3 mr-1" /> A Caminho
+                          </Button>
+                        )}
+                        {order.status === "a_caminho" && (
+                          <Button size="sm" variant="outline" onClick={() => handleUpdateOrderStatus(order.id, "entregue")}>
+                            <PackageCheck className="h-3 w-3 mr-1" /> Entregue
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Finalize table */}
+                <DialogFooter className="gap-2">
+                  <Button variant="outline" onClick={() => setTableDialogOpen(false)}>Voltar</Button>
+                  <Button variant="cta" onClick={handleFinalizeTable}>
+                    <CheckCircle className="h-4 w-4 mr-1" /> Finalizar Mesa
+                  </Button>
+                </DialogFooter>
               </div>
             );
           })()}
-          <DialogFooter className="mt-4 gap-2">
-            <Button variant="outline" onClick={() => setCloseDialogOpen(false)}>Voltar</Button>
-            <Button variant="cta" onClick={handleCloseTable}>Fechar Conta</Button>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Tables Dialog */}
+      <Dialog open={addTableDialogOpen} onOpenChange={setAddTableDialogOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Adicionar Mesas</DialogTitle>
+            <DialogDescription>Quantas mesas deseja adicionar?</DialogDescription>
+          </DialogHeader>
+          <div className="mt-4">
+            <Label className="text-foreground font-medium">Quantidade</Label>
+            <Input type="number" min={1} value={newTableCount} onChange={(e) => setNewTableCount(e.target.value)} className="mt-2" />
+          </div>
+          <DialogFooter className="mt-4">
+            <Button variant="outline" onClick={() => setAddTableDialogOpen(false)}>Cancelar</Button>
+            <Button variant="cta" onClick={handleAddTables}>Adicionar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

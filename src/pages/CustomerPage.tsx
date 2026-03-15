@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useRealtimeTables, useMenuItems, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
+import { useRealtimeTables, useRealtimeOrders, useMenuItems, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
 import { Button } from "@/components/ui/button";
-import { UtensilsCrossed, Plus, Minus, ShoppingCart, CheckCircle, ArrowLeft, AlertTriangle } from "lucide-react";
+import { UtensilsCrossed, Plus, Minus, ShoppingCart, CheckCircle, ArrowLeft, AlertTriangle, Clock, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { useEffect } from "react";
 
 const CustomerPage = () => {
   const [searchParams] = useSearchParams();
@@ -18,7 +17,7 @@ const CustomerPage = () => {
 
   useEffect(() => {
     if (!estId) { setEstLoading(false); return; }
-    const fetch = async () => {
+    const fetchEst = async () => {
       const { data } = await supabase.from("establishments").select("*").eq("id", estId).single();
       if (data) {
         const est = data as Establishment;
@@ -27,7 +26,7 @@ const CustomerPage = () => {
       }
       setEstLoading(false);
     };
-    fetch();
+    fetchEst();
 
     const channel = supabase
       .channel("cust-est-" + estId)
@@ -42,6 +41,7 @@ const CustomerPage = () => {
 
   const { tables, loading: tablesLoading } = useRealtimeTables(estId || undefined);
   const { items: menuItems, loading: menuLoading } = useMenuItems(estId || undefined);
+  const { orders } = useRealtimeOrders(estId || undefined);
 
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
   const [selectedTableNumber, setSelectedTableNumber] = useState<number | null>(
@@ -49,7 +49,8 @@ const CustomerPage = () => {
   );
   const [cart, setCart] = useState<Record<string, number>>({});
   const [sending, setSending] = useState(false);
-  const [step, setStep] = useState<"select-table" | "menu" | "done">(preselectedTable ? "menu" : "select-table");
+  const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
+  const [step, setStep] = useState<"select-table" | "menu" | "tracking">(preselectedTable ? "menu" : "select-table");
 
   const handleSelectTable = (tableId: string, tableNumber: number) => {
     setSelectedTable(tableId);
@@ -82,7 +83,7 @@ const CustomerPage = () => {
     try {
       const { data: order, error: orderError } = await supabase
         .from("orders")
-        .insert({ table_id: selectedTable, status: "ativo", establishment_id: estId })
+        .insert({ table_id: selectedTable, status: "preparando", establishment_id: estId })
         .select().single();
       if (orderError || !order) throw orderError;
       const items = Object.entries(cart).map(([itemId, qty]) => {
@@ -90,12 +91,19 @@ const CustomerPage = () => {
         return { order_id: order.id, menu_item_id: itemId, quantity: qty, unit_price: menuItem.price };
       });
       await supabase.from("order_items").insert(items);
-      await supabase.from("restaurant_tables").update({ status: "aberta" }).eq("id", selectedTable);
-      setStep("done");
+      await supabase.from("restaurant_tables").update({ status: "ocupada" }).eq("id", selectedTable);
+      setCurrentOrderId(order.id);
+      setStep("tracking");
       setCart({});
       toast.success("Pedido enviado!");
     } catch { toast.error("Erro ao enviar pedido."); } finally { setSending(false); }
   };
+
+  // Get current order status from realtime orders
+  const currentOrder = currentOrderId ? orders.find(o => o.id === currentOrderId) : null;
+  // Also check if table has any active orders for status display
+  const tableActiveOrders = selectedTable ? orders.filter(o => o.table_id === selectedTable && !["fechado"].includes(o.status)) : [];
+  const latestOrder = currentOrder || (tableActiveOrders.length > 0 ? tableActiveOrders[tableActiveOrders.length - 1] : null);
 
   if (estLoading || tablesLoading || menuLoading) {
     return (
@@ -155,14 +163,51 @@ const CustomerPage = () => {
     );
   }
 
-  if (step === "done") {
+  if (step === "tracking") {
+    const orderStatus = latestOrder?.status || "preparando";
+    const isPreparing = orderStatus === "preparando";
+    const isOnTheWay = orderStatus === "a_caminho";
+    const isDelivered = orderStatus === "entregue";
+
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="text-center">
-          <CheckCircle className="h-16 w-16 text-success mx-auto" />
-          <h2 className="font-heading font-bold text-2xl text-foreground mt-4">Pedido Enviado!</h2>
-          <p className="text-muted-foreground mt-2">Mesa {selectedTableNumber} — Seu pedido foi recebido.</p>
-          <Button variant="cta" size="xl" className="mt-8" onClick={() => setStep("menu")}>Fazer Novo Pedido</Button>
+        <div className="text-center max-w-sm w-full">
+          {isPreparing && (
+            <>
+              <div className="relative mx-auto w-24 h-24 mb-6">
+                <div className="absolute inset-0 rounded-full border-4 border-warning/30 animate-ping" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Clock className="h-12 w-12 text-warning" />
+                </div>
+              </div>
+              <h2 className="font-heading font-bold text-2xl text-foreground">Preparando Seu Pedido</h2>
+              <p className="text-lg text-warning font-semibold mt-2 animate-pulse">AGUARDE</p>
+              <p className="text-sm text-muted-foreground mt-4">Mesa {selectedTableNumber} — {estData.name}</p>
+            </>
+          )}
+          {isOnTheWay && (
+            <>
+              <div className="relative mx-auto w-24 h-24 mb-6">
+                <div className="absolute inset-0 rounded-full border-4 border-success/30 animate-ping" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Truck className="h-12 w-12 text-success" />
+                </div>
+              </div>
+              <h2 className="font-heading font-bold text-2xl text-foreground">Concluído</h2>
+              <p className="text-lg text-success font-semibold mt-2 animate-pulse">A CAMINHO</p>
+              <p className="text-sm text-muted-foreground mt-4">Mesa {selectedTableNumber} — {estData.name}</p>
+            </>
+          )}
+          {isDelivered && (
+            <>
+              <CheckCircle className="h-16 w-16 text-success mx-auto mb-4" />
+              <h2 className="font-heading font-bold text-2xl text-foreground">Pedido Entregue!</h2>
+              <p className="text-sm text-muted-foreground mt-2">Mesa {selectedTableNumber} — Bom apetite!</p>
+            </>
+          )}
+          <Button variant="cta" size="xl" className="mt-8 w-full" onClick={() => { setCurrentOrderId(null); setStep("menu"); }}>
+            Fazer Novo Pedido
+          </Button>
         </div>
       </div>
     );
