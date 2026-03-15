@@ -73,7 +73,7 @@ export function useRealtimeOrders(establishmentId?: string) {
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
 
   const fetchOrders = async () => {
-    let query = supabase.from("orders").select("*").eq("status", "ativo");
+    let query = supabase.from("orders").select("*").neq("status", "fechado");
     if (establishmentId) query = query.eq("establishment_id", establishmentId);
     const { data } = await query;
     if (data) setOrders(data as Order[]);
