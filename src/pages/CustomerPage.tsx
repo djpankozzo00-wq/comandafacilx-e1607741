@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTables, useRealtimeOrders, useMenuItems, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
 import { Button } from "@/components/ui/button";
-import { UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle } from "lucide-react";
+import { UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle, X } from "lucide-react";
 import FloatingOrderStatus from "@/components/customer/FloatingOrderStatus";
 import { toast } from "sonner";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 const CustomerPage = () => {
   const [searchParams] = useSearchParams();
@@ -52,6 +53,7 @@ const CustomerPage = () => {
   const [sending, setSending] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [step, setStep] = useState<"select-table" | "menu">(preselectedTable ? "menu" : "select-table");
+  const [previewImage, setPreviewImage] = useState<{ url: string; name: string } | null>(null);
 
   // Set preselected table via useEffect to avoid setState during render
   useEffect(() => {
@@ -229,8 +231,9 @@ const CustomerPage = () => {
                         <img
                           src={item.image_url}
                           alt={item.name}
-                          className="h-16 w-16 rounded-lg object-cover flex-shrink-0"
+                          className="h-16 w-16 rounded-lg object-cover flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
                           loading="lazy"
+                          onClick={() => setPreviewImage({ url: item.image_url!, name: item.name })}
                         />
                       )}
                       <div className="flex-1 min-w-0">
@@ -270,6 +273,21 @@ const CustomerPage = () => {
           onNewOrder={() => { setCurrentOrderId(null); setCart({}); }}
         />
       )}
+      {/* Image preview dialog */}
+      <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
+        <DialogContent className="sm:max-w-lg p-2 bg-card border-border">
+          {previewImage && (
+            <div className="flex flex-col items-center gap-3">
+              <img
+                src={previewImage.url}
+                alt={previewImage.name}
+                className="w-full max-h-[70vh] object-contain rounded-lg"
+              />
+              <p className="font-heading font-semibold text-foreground text-center">{previewImage.name}</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
