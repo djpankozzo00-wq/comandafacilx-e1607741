@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import StickyHeader from "@/components/landing/StickyHeader";
 import HeroSection from "@/components/landing/HeroSection";
@@ -19,17 +19,24 @@ const Index = () => {
 
   const openSetup = () => setSetupOpen(true);
 
-  // Hidden admin access: triple-click on footer logo
-  const [clickCount, setClickCount] = useState(0);
+  // Hidden admin access: 5 clicks on footer logo within 4 seconds
+  const clickCountRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleHiddenClick = () => {
-    const newCount = clickCount + 1;
-    setClickCount(newCount);
-    if (newCount >= 5) {
-      setClickCount(0);
+    clickCountRef.current += 1;
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+
+    if (clickCountRef.current >= 5) {
+      clickCountRef.current = 0;
       setAdminOpen(true);
+      return;
     }
-    // Reset after 2 seconds
-    setTimeout(() => setClickCount(0), 2000);
+
+    timerRef.current = setTimeout(() => {
+      clickCountRef.current = 0;
+    }, 4000);
   };
 
   return (
