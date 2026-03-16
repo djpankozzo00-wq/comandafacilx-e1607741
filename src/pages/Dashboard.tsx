@@ -564,6 +564,45 @@ const Dashboard = () => {
             </div>
           </div>
         )}
+
+        {activeTab === "depoimento" && (
+          <div className="space-y-4">
+            <div className="bg-card rounded-xl p-6 shadow-card">
+              <h3 className="font-heading font-semibold text-foreground flex items-center gap-2 mb-4">
+                <MessageSquare className="h-5 w-5 text-primary" /> Deixe seu depoimento sobre o site
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Seu comentário aparecerá na página inicial para outros estabelecimentos verem!
+              </p>
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Avaliação</Label>
+                  <div className="flex gap-1 mt-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button key={n} onClick={() => setTestimonialRating(n)} className="p-0.5">
+                        <Star className={`h-6 w-6 ${n <= testimonialRating ? "fill-warning text-warning" : "text-muted"}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Sua mensagem</Label>
+                  <Textarea
+                    placeholder="Conte como o ComandaFácil ajudou seu restaurante..."
+                    value={testimonialMessage}
+                    onChange={(e) => setTestimonialMessage(e.target.value)}
+                    className="mt-1 resize-none"
+                    rows={4}
+                  />
+                </div>
+                <Button variant="cta" className="w-full" onClick={handleSendTestimonial} disabled={sendingTestimonial || !testimonialMessage.trim()}>
+                  <Send className="h-4 w-4 mr-1" />
+                  {sendingTestimonial ? "Enviando..." : "Enviar Depoimento"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Table Detail / Order Control Dialog */}
