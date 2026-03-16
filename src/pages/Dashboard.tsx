@@ -590,17 +590,26 @@ const Dashboard = () => {
                     <div key={order.id} className="rounded-lg border border-border p-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-muted-foreground">Pedido #{order.id.slice(0, 6)}</span>
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                          order.status === "preparando" ? "bg-warning/10 text-warning" :
-                          order.status === "a_caminho" ? "bg-success/10 text-success" :
-                          order.status === "entregue" ? "bg-orange-400/10 text-orange-400" :
-                          "bg-muted text-muted-foreground"
-                        }`}>
-                          {order.status === "preparando" ? "Preparando" :
-                           order.status === "a_caminho" ? "A Caminho" :
-                           order.status === "entregue" ? "Entregue" :
-                           order.status}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {(order as any).payment_method && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                              {(order as any).payment_method === "cartao" ? "💳 Cartão" : (order as any).payment_method === "pix" ? "📱 Pix" : "💵 Dinheiro"}
+                            </span>
+                          )}
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                            order.status === "preparando" ? "bg-warning/10 text-warning" :
+                            order.status === "a_caminho" ? "bg-success/10 text-success" :
+                            order.status === "entregue" ? "bg-orange-400/10 text-orange-400" :
+                            order.status === "aberta" ? "bg-primary/10 text-primary" :
+                            "bg-muted text-muted-foreground"
+                          }`}>
+                            {order.status === "preparando" ? "Preparando" :
+                             order.status === "a_caminho" ? "A Caminho" :
+                             order.status === "entregue" ? "Entregue" :
+                             order.status === "aberta" ? "Conta Aberta" :
+                             order.status}
+                          </span>
+                        </div>
                       </div>
                       <div className="flex gap-2 flex-wrap">
                         {order.status === "preparando" && (
