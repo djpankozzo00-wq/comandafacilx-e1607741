@@ -378,6 +378,14 @@ const Dashboard = () => {
                 <Button variant="outline" size="sm" onClick={() => setAddTableDialogOpen(true)}>
                   <Plus className="h-4 w-4 mr-1" /> Adicionar Mesas
                 </Button>
+                <Button variant="outline" size="sm" className="text-primary" onClick={() => {
+                  const freeTables = tables.filter(t => t.status === "livre");
+                  if (freeTables.length === 0) { toast.error("Nenhuma mesa livre para remover."); return; }
+                  const lastFree = freeTables[freeTables.length - 1];
+                  handleDeleteTable(lastFree.id);
+                }}>
+                  <Trash2 className="h-4 w-4 mr-1" /> Remover Mesa
+                </Button>
               </div>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
