@@ -9,9 +9,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3,
+  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3, MessageSquare, Star, Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 
 type AdminTab = "mesas" | "cardapio" | "vendas";
 
