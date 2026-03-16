@@ -14,7 +14,7 @@ import {
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 
-type AdminTab = "mesas" | "cardapio" | "vendas";
+type AdminTab = "mesas" | "cardapio" | "vendas" | "depoimento";
 
 const statusConfig: Record<string, { bg: string; dot: string; label: string }> = {
   livre: { bg: "border-success/30 bg-success/5", dot: "bg-success", label: "Livre" },
