@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      active_sessions: {
+        Row: {
+          created_at: string
+          establishment_id: string | null
+          id: string
+          last_seen_at: string
+          page: string
+          session_key: string
+        }
+        Insert: {
+          created_at?: string
+          establishment_id?: string | null
+          id?: string
+          last_seen_at?: string
+          page?: string
+          session_key: string
+        }
+        Update: {
+          created_at?: string
+          establishment_id?: string | null
+          id?: string
+          last_seen_at?: string
+          page?: string
+          session_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "active_sessions_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       establishments: {
         Row: {
           active: boolean
@@ -135,6 +170,8 @@ export type Database = {
           created_at: string
           establishment_id: string | null
           id: string
+          notes: string | null
+          payment_method: string | null
           status: string
           table_id: string
           updated_at: string
@@ -143,6 +180,8 @@ export type Database = {
           created_at?: string
           establishment_id?: string | null
           id?: string
+          notes?: string | null
+          payment_method?: string | null
           status?: string
           table_id: string
           updated_at?: string
@@ -151,6 +190,8 @@ export type Database = {
           created_at?: string
           establishment_id?: string | null
           id?: string
+          notes?: string | null
+          payment_method?: string | null
           status?: string
           table_id?: string
           updated_at?: string

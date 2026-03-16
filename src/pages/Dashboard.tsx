@@ -378,6 +378,14 @@ const Dashboard = () => {
                 <Button variant="outline" size="sm" onClick={() => setAddTableDialogOpen(true)}>
                   <Plus className="h-4 w-4 mr-1" /> Adicionar Mesas
                 </Button>
+                <Button variant="outline" size="sm" className="text-primary" onClick={() => {
+                  const freeTables = tables.filter(t => t.status === "livre");
+                  if (freeTables.length === 0) { toast.error("Nenhuma mesa livre para remover."); return; }
+                  const lastFree = freeTables[freeTables.length - 1];
+                  handleDeleteTable(lastFree.id);
+                }}>
+                  <Trash2 className="h-4 w-4 mr-1" /> Remover Mesa
+                </Button>
               </div>
             </div>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
@@ -582,18 +590,32 @@ const Dashboard = () => {
                     <div key={order.id} className="rounded-lg border border-border p-3 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-muted-foreground">Pedido #{order.id.slice(0, 6)}</span>
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                          order.status === "preparando" ? "bg-warning/10 text-warning" :
-                          order.status === "a_caminho" ? "bg-success/10 text-success" :
-                          order.status === "entregue" ? "bg-orange-400/10 text-orange-400" :
-                          "bg-muted text-muted-foreground"
-                        }`}>
-                          {order.status === "preparando" ? "Preparando" :
-                           order.status === "a_caminho" ? "A Caminho" :
-                           order.status === "entregue" ? "Entregue" :
-                           order.status}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {(order as any).payment_method && (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                              {(order as any).payment_method === "cartao" ? "💳 Cartão" : (order as any).payment_method === "pix" ? "📱 Pix" : "💵 Dinheiro"}
+                            </span>
+                          )}
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                            order.status === "preparando" ? "bg-warning/10 text-warning" :
+                            order.status === "a_caminho" ? "bg-success/10 text-success" :
+                            order.status === "entregue" ? "bg-orange-400/10 text-orange-400" :
+                            order.status === "aberta" ? "bg-primary/10 text-primary" :
+                            "bg-muted text-muted-foreground"
+                          }`}>
+                            {order.status === "preparando" ? "Preparando" :
+                             order.status === "a_caminho" ? "A Caminho" :
+                             order.status === "entregue" ? "Entregue" :
+                             order.status === "aberta" ? "Conta Aberta" :
+                             order.status}
+                          </span>
+                        </div>
                       </div>
+                      {(order as any).notes && (
+                        <p className="text-xs text-muted-foreground bg-muted rounded-md px-2 py-1 mt-1">
+                          📝 {(order as any).notes}
+                        </p>
+                      )}
                       <div className="flex gap-2 flex-wrap">
                         {order.status === "preparando" && (
                           <Button size="sm" variant="outline" onClick={() => handleUpdateOrderStatus(order.id, "a_caminho")}>

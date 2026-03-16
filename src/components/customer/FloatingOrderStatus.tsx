@@ -1,22 +1,24 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Clock, Truck, CheckCircle, X, ChefHat } from "lucide-react";
+import { Clock, Truck, CheckCircle, X, Wallet } from "lucide-react";
 
 interface FloatingOrderStatusProps {
   orderId: string;
   tableNumber: number;
   onClose: () => void;
   onNewOrder: () => void;
+  onRequestPayment?: () => void;
 }
 
 const statusConfig: Record<string, { icon: React.ElementType; label: string; sublabel: string; colorClass: string; pulse: boolean }> = {
   preparando: { icon: Clock, label: "Preparando", sublabel: "AGUARDE", colorClass: "text-warning", pulse: true },
   a_caminho: { icon: Truck, label: "Concluído", sublabel: "A CAMINHO", colorClass: "text-success", pulse: true },
   entregue: { icon: CheckCircle, label: "Entregue!", sublabel: "Bom apetite!", colorClass: "text-success", pulse: false },
+  aberta: { icon: Wallet, label: "Conta Aberta", sublabel: "Aguardando pagamento", colorClass: "text-primary", pulse: true },
   fechado: { icon: CheckCircle, label: "Finalizado", sublabel: "Obrigado!", colorClass: "text-muted-foreground", pulse: false },
 };
 
-const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: FloatingOrderStatusProps) => {
+const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder, onRequestPayment }: FloatingOrderStatusProps) => {
   const [status, setStatus] = useState("preparando");
 
   useEffect(() => {
@@ -41,7 +43,6 @@ const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: Floa
     };
   }, [orderId]);
 
-  // Auto-close 5 seconds after order is finalized ("fechado")
   useEffect(() => {
     if (status === "fechado") {
       const timeout = setTimeout(() => onClose(), 5000);
@@ -61,7 +62,7 @@ const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: Floa
               {config.pulse && (
                 <div className={`absolute inset-0 rounded-full border-2 ${config.colorClass} opacity-30 animate-ping`} />
               )}
-              <div className={`w-12 h-12 rounded-full bg-muted flex items-center justify-center`}>
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
                 <Icon className={`h-6 w-6 ${config.colorClass}`} />
               </div>
             </div>
@@ -74,10 +75,18 @@ const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: Floa
             </div>
           </div>
           <div className="flex gap-2">
+            {status === "entregue" && onRequestPayment && (
+              <button
+                onClick={onRequestPayment}
+                className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded-lg font-semibold"
+              >
+                Pagar
+              </button>
+            )}
             {status === "entregue" && (
               <button
                 onClick={onNewOrder}
-                className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded-lg font-semibold"
+                className="text-xs bg-muted text-foreground px-3 py-1.5 rounded-lg font-semibold"
               >
                 Novo Pedido
               </button>
