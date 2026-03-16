@@ -248,6 +248,41 @@ export type Database = {
           },
         ]
       }
+      testimonials: {
+        Row: {
+          author_name: string
+          created_at: string
+          establishment_id: string | null
+          id: string
+          message: string
+          rating: number
+        }
+        Insert: {
+          author_name: string
+          created_at?: string
+          establishment_id?: string | null
+          id?: string
+          message: string
+          rating?: number
+        }
+        Update: {
+          author_name?: string
+          created_at?: string
+          establishment_id?: string | null
+          id?: string
+          message?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "testimonials_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "establishments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

@@ -9,11 +9,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3,
+  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3, MessageSquare, Star, Send,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 
-type AdminTab = "mesas" | "cardapio" | "vendas";
+type AdminTab = "mesas" | "cardapio" | "vendas" | "depoimento";
 
 const statusConfig: Record<string, { bg: string; dot: string; label: string }> = {
   livre: { bg: "border-success/30 bg-success/5", dot: "bg-success", label: "Livre" },
@@ -78,8 +79,31 @@ const Dashboard = () => {
   const [newItemImage, setNewItemImage] = useState<File | null>(null);
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
+  const [testimonialMessage, setTestimonialMessage] = useState("");
+  const [testimonialRating, setTestimonialRating] = useState(5);
+  const [sendingTestimonial, setSendingTestimonial] = useState(false);
 
-  // Daily sales data
+  const handleSendTestimonial = async () => {
+    if (!testimonialMessage.trim() || !estData) return;
+    setSendingTestimonial(true);
+    try {
+      await supabase.from("testimonials").insert({
+        establishment_id: estId,
+        author_name: estData.name,
+        message: testimonialMessage.trim(),
+        rating: testimonialRating,
+      });
+      setTestimonialMessage("");
+      setTestimonialRating(5);
+      toast.success("Depoimento enviado! Obrigado!");
+    } catch {
+      toast.error("Erro ao enviar depoimento.");
+    } finally {
+      setSendingTestimonial(false);
+    }
+  };
+
+
   const [dailySales, setDailySales] = useState<{ orderId: string; items: { name: string; qty: number; total: number }[]; total: number; time: string }[]>([]);
   const [salesLoading, setSalesLoading] = useState(false);
 
@@ -359,6 +383,9 @@ const Dashboard = () => {
           <Button variant={activeTab === "vendas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("vendas")}>
             <BarChart3 className="h-4 w-4 mr-1" /> Vendas
           </Button>
+          <Button variant={activeTab === "depoimento" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("depoimento")}>
+            <MessageSquare className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depoimento</span>
+          </Button>
           <Button variant="outline" size="sm" onClick={copyLink} className="ml-auto">
             <LinkIcon className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Link Clientes</span>
           </Button>
@@ -534,6 +561,45 @@ const Dashboard = () => {
                   </div>
                 </>
               )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "depoimento" && (
+          <div className="space-y-4">
+            <div className="bg-card rounded-xl p-6 shadow-card">
+              <h3 className="font-heading font-semibold text-foreground flex items-center gap-2 mb-4">
+                <MessageSquare className="h-5 w-5 text-primary" /> Deixe seu depoimento sobre o site
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Seu comentário aparecerá na página inicial para outros estabelecimentos verem!
+              </p>
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Avaliação</Label>
+                  <div className="flex gap-1 mt-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button key={n} onClick={() => setTestimonialRating(n)} className="p-0.5">
+                        <Star className={`h-6 w-6 ${n <= testimonialRating ? "fill-warning text-warning" : "text-muted"}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs text-muted-foreground">Sua mensagem</Label>
+                  <Textarea
+                    placeholder="Conte como o ComandaFácil ajudou seu restaurante..."
+                    value={testimonialMessage}
+                    onChange={(e) => setTestimonialMessage(e.target.value)}
+                    className="mt-1 resize-none"
+                    rows={4}
+                  />
+                </div>
+                <Button variant="cta" className="w-full" onClick={handleSendTestimonial} disabled={sendingTestimonial || !testimonialMessage.trim()}>
+                  <Send className="h-4 w-4 mr-1" />
+                  {sendingTestimonial ? "Enviando..." : "Enviar Depoimento"}
+                </Button>
+              </div>
             </div>
           </div>
         )}
