@@ -79,8 +79,31 @@ const Dashboard = () => {
   const [newItemImage, setNewItemImage] = useState<File | null>(null);
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
+  const [testimonialMessage, setTestimonialMessage] = useState("");
+  const [testimonialRating, setTestimonialRating] = useState(5);
+  const [sendingTestimonial, setSendingTestimonial] = useState(false);
 
-  // Daily sales data
+  const handleSendTestimonial = async () => {
+    if (!testimonialMessage.trim() || !estData) return;
+    setSendingTestimonial(true);
+    try {
+      await supabase.from("testimonials").insert({
+        establishment_id: estId,
+        author_name: estData.name,
+        message: testimonialMessage.trim(),
+        rating: testimonialRating,
+      });
+      setTestimonialMessage("");
+      setTestimonialRating(5);
+      toast.success("Depoimento enviado! Obrigado!");
+    } catch {
+      toast.error("Erro ao enviar depoimento.");
+    } finally {
+      setSendingTestimonial(false);
+    }
+  };
+
+
   const [dailySales, setDailySales] = useState<{ orderId: string; items: { name: string; qty: number; total: number }[]; total: number; time: string }[]>([]);
   const [salesLoading, setSalesLoading] = useState(false);
 
