@@ -611,6 +611,11 @@ const Dashboard = () => {
                           </span>
                         </div>
                       </div>
+                      {(order as any).notes && (
+                        <p className="text-xs text-muted-foreground bg-muted rounded-md px-2 py-1 mt-1">
+                          📝 {(order as any).notes}
+                        </p>
+                      )}
                       <div className="flex gap-2 flex-wrap">
                         {order.status === "preparando" && (
                           <Button size="sm" variant="outline" onClick={() => handleUpdateOrderStatus(order.id, "a_caminho")}>
