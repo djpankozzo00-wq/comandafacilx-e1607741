@@ -276,7 +276,28 @@ const Dashboard = () => {
     navigate("/");
   };
 
-  const daysLeft = estData ? Math.max(0, Math.ceil((new Date(estData.paid_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
+  // Live countdown for days remaining - recalculates every 3 seconds
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Also re-fetch establishment data every 30s for paid_until sync
+  useEffect(() => {
+    if (!estId) return;
+    const interval = setInterval(async () => {
+      const { data } = await supabase.from("establishments").select("*").eq("id", estId).single();
+      if (data) {
+        const est = data as Establishment;
+        setEstData(est);
+        setBlocked(!isEstablishmentActive(est));
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [estId]);
+
+  const daysLeft = estData ? Math.max(0, Math.ceil((new Date(estData.paid_until).getTime() - now) / (1000 * 60 * 60 * 24))) : 0;
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
   const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
