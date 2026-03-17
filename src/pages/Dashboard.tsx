@@ -276,7 +276,28 @@ const Dashboard = () => {
     navigate("/");
   };
 
-  const daysLeft = estData ? Math.max(0, Math.ceil((new Date(estData.paid_until).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
+  // Live countdown for days remaining - recalculates every 3 seconds
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Also re-fetch establishment data every 30s for paid_until sync
+  useEffect(() => {
+    if (!estId) return;
+    const interval = setInterval(async () => {
+      const { data } = await supabase.from("establishments").select("*").eq("id", estId).single();
+      if (data) {
+        const est = data as Establishment;
+        setEstData(est);
+        setBlocked(!isEstablishmentActive(est));
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [estId]);
+
+  const daysLeft = estData ? Math.max(0, Math.ceil((new Date(estData.paid_until).getTime() - now) / (1000 * 60 * 60 * 24))) : 0;
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
   const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
@@ -332,6 +353,7 @@ const Dashboard = () => {
               <span className="font-heading font-bold text-foreground text-sm">{estData.name}</span>
               <span className="text-xs text-muted-foreground ml-2 flex items-center gap-1 inline-flex">
                 <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+                <RefreshCw className="h-3 w-3 text-primary animate-spin" style={{ animationDuration: '3s' }} />
               </span>
             </div>
           </div>
@@ -369,11 +391,12 @@ const Dashboard = () => {
         <div className="sm:hidden mb-3 bg-card rounded-lg p-3 shadow-card">
           <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-            <Clock className="h-3 w-3" /> {daysLeft} dias restantes • ID: {estData.id.slice(0, 8)}...
+            <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+            <RefreshCw className="h-3 w-3 text-primary animate-spin" style={{ animationDuration: '3s' }} />
           </p>
         </div>
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-4">
           <Button variant={activeTab === "mesas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("mesas")}>
             <ClipboardList className="h-4 w-4 mr-1" /> Mesas
           </Button>
@@ -386,8 +409,8 @@ const Dashboard = () => {
           <Button variant={activeTab === "depoimento" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("depoimento")}>
             <MessageSquare className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depoimento</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={copyLink} className="ml-auto">
-            <LinkIcon className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Link Clientes</span>
+          <Button variant="outline" size="sm" onClick={copyLink}>
+            <LinkIcon className="h-4 w-4 mr-1" /> Link
           </Button>
         </div>
 
@@ -426,6 +449,16 @@ const Dashboard = () => {
                     <span className="font-heading font-bold text-foreground text-sm">Mesa {table.table_number}</span>
                     <span className="text-[10px] text-muted-foreground">{cfg.label}</span>
                     {info.total > 0 && <span className="text-xs font-bold text-primary mt-1">R$ {info.total.toFixed(2)}</span>}
+                    {(() => {
+                      const activeOrder = info.orders.find((o: any) => o.payment_method && o.status === "aberta");
+                      if (!activeOrder) return null;
+                      const pm = (activeOrder as any).payment_method;
+                      return (
+                        <span className="text-[10px] font-semibold text-primary mt-0.5">
+                          {pm === "cartao" ? "💳 Cartão" : pm === "pix" ? "📱 Pix" : "💵 Dinheiro"}
+                        </span>
+                      );
+                    })()}
                   </button>
                 );
               })}
