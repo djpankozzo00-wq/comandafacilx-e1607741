@@ -178,6 +178,16 @@ const SuperAdminPage = () => {
               <span className="text-xs hidden sm:inline">online</span>
               <RefreshCw className="h-3 w-3 animate-spin opacity-60" style={{ animationDuration: "3s" }} />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={insertFakeTestimonial}
+              disabled={insertingTestimonial}
+              className="gap-1.5"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline text-xs">Depoimento</span>
+            </Button>
             <Button variant="outline" size="sm" onClick={refetch} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline text-xs">Atualizar</span>
