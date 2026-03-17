@@ -394,7 +394,7 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex flex-wrap gap-2 mb-4">
           <Button variant={activeTab === "mesas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("mesas")}>
             <ClipboardList className="h-4 w-4 mr-1" /> Mesas
           </Button>
@@ -407,8 +407,8 @@ const Dashboard = () => {
           <Button variant={activeTab === "depoimento" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("depoimento")}>
             <MessageSquare className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depoimento</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={copyLink} className="ml-auto">
-            <LinkIcon className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Link Clientes</span>
+          <Button variant="outline" size="sm" onClick={copyLink}>
+            <LinkIcon className="h-4 w-4 mr-1" /> Link
           </Button>
         </div>
 
