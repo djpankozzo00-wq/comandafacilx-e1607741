@@ -353,6 +353,7 @@ const Dashboard = () => {
               <span className="font-heading font-bold text-foreground text-sm">{estData.name}</span>
               <span className="text-xs text-muted-foreground ml-2 flex items-center gap-1 inline-flex">
                 <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+                <RefreshCw className="h-3 w-3 text-primary animate-spin" style={{ animationDuration: '3s' }} />
               </span>
             </div>
           </div>
