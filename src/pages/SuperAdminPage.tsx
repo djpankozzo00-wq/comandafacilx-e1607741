@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus,
-  Plus, MinusCircle, Users, RefreshCw, TrendingUp, Activity, CheckCircle2, XCircle,
+  Plus, MinusCircle, Users, RefreshCw, TrendingUp, Activity, CheckCircle2, XCircle, MessageSquarePlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -25,6 +25,41 @@ const SuperAdminPage = () => {
   const [renewDialogOpen, setRenewDialogOpen] = useState(false);
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
+  const [insertingTestimonial, setInsertingTestimonial] = useState(false);
+
+  const FAKE_NAMES = [
+    "Restaurante Sabor & Arte", "Cantina Bella Massa", "Churrascaria Fogo Nobre",
+    "Bistrô da Praça", "Sushi Kento", "Pizzaria Don Marco",
+    "Bar e Grill Tropical", "Padaria Pão Dourado", "Café com Letras",
+    "Espetinho do Zé", "Boteco do Mané", "Taqueria El Fuego",
+    "Hamburgueria Prime", "Creperia La Belle", "Restaurante Tempero Caseiro",
+  ];
+
+  const FAKE_MESSAGES = [
+    "Sistema incrível! Nossos pedidos ficaram muito mais organizados.",
+    "Melhor investimento que fizemos pro nosso restaurante. Recomendo!",
+    "Os clientes adoraram poder fazer pedidos pelo celular. Muito prático!",
+    "Reduziu o tempo de atendimento pela metade. Sensacional!",
+    "O controle de mesas em tempo real mudou nosso fluxo de trabalho.",
+    "Antes perdíamos pedidos no papel, agora tudo digital e sem erro.",
+    "Nosso faturamento aumentou 30% com a agilidade do sistema.",
+    "Interface bonita e simples. Clientes sempre elogiam.",
+    "Não volto mais pro papel! ComandaFácil é essencial.",
+    "Excelente custo-benefício, vale cada centavo.",
+    "Já indiquei pra 3 amigos donos de restaurante. Todos aprovaram!",
+    "Suporte excelente, sempre respondem rápido quando preciso.",
+  ];
+
+  const insertFakeTestimonial = async () => {
+    setInsertingTestimonial(true);
+    const name = FAKE_NAMES[Math.floor(Math.random() * FAKE_NAMES.length)];
+    const message = FAKE_MESSAGES[Math.floor(Math.random() * FAKE_MESSAGES.length)];
+    const rating = Math.random() < 0.7 ? 5 : Math.random() < 0.5 ? 4 : 3;
+    const { error } = await supabase.from("testimonials").insert({ author_name: name, message, rating });
+    setInsertingTestimonial(false);
+    if (error) { toast.error("Erro ao inserir depoimento"); return; }
+    toast.success("Depoimento fake inserido com sucesso!");
+  };
 
   useEffect(() => {
     const fetchSessions = async () => {
@@ -143,6 +178,16 @@ const SuperAdminPage = () => {
               <span className="text-xs hidden sm:inline">online</span>
               <RefreshCw className="h-3 w-3 animate-spin opacity-60" style={{ animationDuration: "3s" }} />
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={insertFakeTestimonial}
+              disabled={insertingTestimonial}
+              className="gap-1.5"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline text-xs">Depoimento</span>
+            </Button>
             <Button variant="outline" size="sm" onClick={refetch} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" />
               <span className="hidden sm:inline text-xs">Atualizar</span>
