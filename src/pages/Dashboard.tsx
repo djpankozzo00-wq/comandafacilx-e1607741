@@ -391,7 +391,8 @@ const Dashboard = () => {
         <div className="sm:hidden mb-3 bg-card rounded-lg p-3 shadow-card">
           <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-            <Clock className="h-3 w-3" /> {daysLeft} dias restantes • ID: {estData.id.slice(0, 8)}...
+            <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+            <RefreshCw className="h-3 w-3 text-primary animate-spin" style={{ animationDuration: '3s' }} />
           </p>
         </div>
 
