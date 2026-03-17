@@ -449,6 +449,16 @@ const Dashboard = () => {
                     <span className="font-heading font-bold text-foreground text-sm">Mesa {table.table_number}</span>
                     <span className="text-[10px] text-muted-foreground">{cfg.label}</span>
                     {info.total > 0 && <span className="text-xs font-bold text-primary mt-1">R$ {info.total.toFixed(2)}</span>}
+                    {(() => {
+                      const activeOrder = info.orders.find((o: any) => o.payment_method && o.status === "aberta");
+                      if (!activeOrder) return null;
+                      const pm = (activeOrder as any).payment_method;
+                      return (
+                        <span className="text-[10px] font-semibold text-primary mt-0.5">
+                          {pm === "cartao" ? "💳 Cartão" : pm === "pix" ? "📱 Pix" : "💵 Dinheiro"}
+                        </span>
+                      );
+                    })()}
                   </button>
                 );
               })}
