@@ -1,0 +1,7 @@
+{
+  "startupCommands": [
+    "bun install; bun run dev -- --host 0.0.0.0 --port 5173"
+  ],
+  "projectId": "a6137bce-b46d-4ec8-b41b-7b90770f3c77",
+  "templateId": "any"
+}

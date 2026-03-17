@@ -4,27 +4,35 @@ import { Zap, MousePointerClick, ShieldX, CreditCard } from "lucide-react";
 const benefits = [
   {
     icon: Zap,
-    title: "Atualização em Tempo Real",
-    desc: "Pedidos enviados direto da mesa para a cozinha instantaneamente.",
+    title: "Tempo Real",
+    desc: "Pedidos enviados da mesa direto para o painel do restaurante, instantaneamente.",
     sub: "Sem papel. Sem confusão.",
+    color: "text-amber-600",
+    iconBg: "bg-amber-100",
   },
   {
     icon: MousePointerClick,
-    title: "Design Intuitivo",
-    desc: "Interface simples que qualquer garçom aprende em minutos.",
+    title: "Super Simples",
+    desc: "Interface que qualquer pessoa aprende a usar em menos de 5 minutos.",
     sub: "Treinamento quase zero.",
+    color: "text-blue-600",
+    iconBg: "bg-blue-100",
   },
   {
     icon: ShieldX,
-    title: "Redução de Erros",
-    desc: "Acabe com pedidos errados e prejuízos no fechamento da conta.",
-    sub: "Mais precisão no atendimento.",
+    title: "Zero Erros",
+    desc: "Pedidos digitais eliminam confusões e prejuízos no fechamento da conta.",
+    sub: "Mais precisão. Mais lucro.",
+    color: "text-emerald-600",
+    iconBg: "bg-emerald-100",
   },
   {
     icon: CreditCard,
-    title: "Fechamento em Segundos",
-    desc: "Calcule contas automaticamente e finalize pagamentos rapidamente.",
-    sub: "Mais mesas atendidas por dia.",
+    title: "Fechar Rápido",
+    desc: "Calcule contas automaticamente e finalize pagamentos em segundos.",
+    sub: "Mais mesas rotativas por dia.",
+    color: "text-primary",
+    iconBg: "bg-primary/10",
   },
 ];
 
@@ -36,14 +44,18 @@ const BenefitsSection = () => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-16"
+          className="text-center mb-14"
         >
-          <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
-            Mais organização. Mais rapidez. <span className="text-primary">Mais lucro.</span>
+          <span className="inline-block bg-primary/10 text-primary text-sm font-semibold px-3 py-1 rounded-full mb-3">
+            Por que escolher o ComandaFácil?
+          </span>
+          <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground mt-2">
+            Mais organização. Mais rapidez.{" "}
+            <span className="text-primary">Mais lucro.</span>
           </h2>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
           {benefits.map((b, i) => (
             <motion.div
               key={b.title}
@@ -51,14 +63,15 @@ const BenefitsSection = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              className="bg-card rounded-2xl p-8 shadow-card hover:shadow-card-hover transition-shadow duration-300"
+              whileHover={{ y: -4 }}
+              className="bg-card rounded-2xl p-7 shadow-sm border border-border hover:shadow-md transition-all duration-300"
             >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5">
-                <b.icon className="h-6 w-6 text-primary" />
+              <div className={`w-12 h-12 rounded-xl ${b.iconBg} flex items-center justify-center mb-5`}>
+                <b.icon className={`h-6 w-6 ${b.color}`} />
               </div>
-              <h3 className="font-heading font-semibold text-lg text-foreground mb-2">{b.title}</h3>
-              <p className="text-muted-foreground text-sm">{b.desc}</p>
-              <p className="text-primary font-medium text-sm mt-2">{b.sub}</p>
+              <h3 className="font-heading font-bold text-lg text-foreground mb-2">{b.title}</h3>
+              <p className="text-muted-foreground text-sm leading-relaxed">{b.desc}</p>
+              <p className={`${b.color} font-semibold text-sm mt-3`}>→ {b.sub}</p>
             </motion.div>
           ))}
         </div>

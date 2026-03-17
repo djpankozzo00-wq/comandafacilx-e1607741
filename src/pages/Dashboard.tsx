@@ -8,19 +8,24 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
-  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon, AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3, MessageSquare, Star, Send,
+  UtensilsCrossed, ArrowLeft, CreditCard, ClipboardList, Settings, Plus, Trash2, Link as LinkIcon,
+  AlertTriangle, Clock, Truck, CheckCircle, PackageCheck, RefreshCw, ImagePlus, BarChart3,
+  MessageSquare, Star, Send, QrCode, ChevronDown, TrendingUp, DollarSign, ShoppingBag,
+  Eye, EyeOff, Pencil, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
+import { motion, AnimatePresence } from "framer-motion";
 
 type AdminTab = "mesas" | "cardapio" | "vendas" | "depoimento";
 
-const statusConfig: Record<string, { bg: string; dot: string; label: string }> = {
-  livre: { bg: "border-success/30 bg-success/5", dot: "bg-success", label: "Livre" },
-  ocupada: { bg: "border-warning/30 bg-warning/5", dot: "bg-warning", label: "Ocupada" },
-  aberta: { bg: "border-primary/30 bg-primary/5", dot: "bg-primary", label: "Conta Aberta" },
-  entregue: { bg: "border-orange-400/30 bg-orange-400/5", dot: "bg-orange-400", label: "Entregue" },
+const statusConfig: Record<string, { bg: string; dot: string; label: string; border: string }> = {
+  livre: { bg: "bg-emerald-50 dark:bg-emerald-950/20", dot: "bg-emerald-500", label: "Livre", border: "border-emerald-200 dark:border-emerald-800" },
+  ocupada: { bg: "bg-amber-50 dark:bg-amber-950/20", dot: "bg-amber-500", label: "Ocupada", border: "border-amber-200 dark:border-amber-800" },
+  aberta: { bg: "bg-blue-50 dark:bg-blue-950/20", dot: "bg-blue-500", label: "Conta Aberta", border: "border-blue-200 dark:border-blue-800" },
+  entregue: { bg: "bg-orange-50 dark:bg-orange-950/20", dot: "bg-orange-400", label: "Entregue", border: "border-orange-200 dark:border-orange-800" },
 };
 
 const Dashboard = () => {
@@ -56,13 +61,12 @@ const Dashboard = () => {
     return () => { supabase.removeChannel(channel); };
   }, [navigate]);
 
-  // Auto-refresh tables every 3 seconds
   useEffect(() => {
     if (!estId) return;
     const interval = setInterval(() => {
       refetchTables();
       refetchOrders();
-    }, 3000);
+    }, 5000);
     return () => clearInterval(interval);
   }, [estId]);
 
@@ -77,11 +81,14 @@ const Dashboard = () => {
   const [newItemPrice, setNewItemPrice] = useState("");
   const [newItemCategory, setNewItemCategory] = useState("Geral");
   const [newItemImage, setNewItemImage] = useState<File | null>(null);
+  const [newItemDescription, setNewItemDescription] = useState("");
   const [newTableCount, setNewTableCount] = useState("1");
   const [addTableDialogOpen, setAddTableDialogOpen] = useState(false);
   const [testimonialMessage, setTestimonialMessage] = useState("");
   const [testimonialRating, setTestimonialRating] = useState(5);
   const [sendingTestimonial, setSendingTestimonial] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [showAddItem, setShowAddItem] = useState(false);
 
   const handleSendTestimonial = async () => {
     if (!testimonialMessage.trim() || !estData) return;
@@ -95,14 +102,13 @@ const Dashboard = () => {
       });
       setTestimonialMessage("");
       setTestimonialRating(5);
-      toast.success("Depoimento enviado! Obrigado!");
+      toast.success("Depoimento enviado! Obrigado pelo feedback!");
     } catch {
       toast.error("Erro ao enviar depoimento.");
     } finally {
       setSendingTestimonial(false);
     }
   };
-
 
   const [dailySales, setDailySales] = useState<{ orderId: string; items: { name: string; qty: number; total: number }[]; total: number; time: string }[]>([]);
   const [salesLoading, setSalesLoading] = useState(false);
@@ -172,17 +178,15 @@ const Dashboard = () => {
 
   const handleUpdateOrderStatus = async (orderId: string, newStatus: string) => {
     await supabase.from("orders").update({ status: newStatus }).eq("id", orderId);
-    
     if (newStatus === "entregue" && selectedTableId) {
       await supabase.from("restaurant_tables").update({ status: "entregue" }).eq("id", selectedTableId);
     }
-    
     refetchOrders();
     refetchTables();
     toast.success(
-      newStatus === "preparando" ? "Pedido em preparo!" :
-      newStatus === "a_caminho" ? "Pedido a caminho!" :
-      newStatus === "entregue" ? "Pedido entregue!" : "Status atualizado!"
+      newStatus === "preparando" ? "🍳 Pedido em preparo!" :
+      newStatus === "a_caminho" ? "🚀 Pedido a caminho!" :
+      newStatus === "entregue" ? "✅ Pedido entregue!" : "Status atualizado!"
     );
   };
 
@@ -195,21 +199,19 @@ const Dashboard = () => {
     await supabase.from("restaurant_tables").update({ status: "livre" }).eq("id", selectedTableId);
     setTableDialogOpen(false);
     setSelectedTableId(null);
-    toast.success("Mesa finalizada e liberada!");
+    toast.success("🎉 Mesa finalizada e liberada!");
   };
 
   const handleAddTables = async () => {
     if (!estId) return;
     const count = parseInt(newTableCount);
     if (!count || count < 1) { toast.error("Número inválido."); return; }
-    
     const maxNumber = tables.length > 0 ? Math.max(...tables.map(t => t.table_number)) : 0;
     const newTables = Array.from({ length: count }, (_, i) => ({
       table_number: maxNumber + i + 1,
       status: "livre",
       establishment_id: estId,
     }));
-    
     await supabase.from("restaurant_tables").insert(newTables);
     refetchTables();
     setAddTableDialogOpen(false);
@@ -224,7 +226,10 @@ const Dashboard = () => {
   };
 
   const handleAddMenuItem = async () => {
-    if (!newItemName.trim() || !newItemPrice || !estId) return;
+    if (!newItemName.trim() || !newItemPrice || !estId) {
+      toast.error("Preencha nome e preço.");
+      return;
+    }
     const price = parseFloat(newItemPrice);
     if (isNaN(price) || price <= 0) { toast.error("Preço inválido."); return; }
 
@@ -241,9 +246,10 @@ const Dashboard = () => {
     await supabase.from("menu_items").insert({
       name: newItemName.trim(), price, category: newItemCategory.trim() || "Geral", available: true, establishment_id: estId, image_url,
     });
-    setNewItemName(""); setNewItemPrice(""); setNewItemCategory("Geral"); setNewItemImage(null);
+    setNewItemName(""); setNewItemPrice(""); setNewItemCategory("Geral"); setNewItemImage(null); setNewItemDescription("");
+    setShowAddItem(false);
     refetchMenu();
-    toast.success("Item adicionado!");
+    toast.success("✅ Item adicionado ao cardápio!");
   };
 
   const handleUploadImage = async (item: MenuItem, file: File) => {
@@ -260,15 +266,22 @@ const Dashboard = () => {
   const handleDeleteMenuItem = async (id: string) => {
     await supabase.from("menu_items").delete().eq("id", id);
     refetchMenu();
+    toast.success("Item removido.");
   };
 
   const handleToggleAvailability = async (item: MenuItem) => {
     await supabase.from("menu_items").update({ available: !item.available }).eq("id", item.id);
     refetchMenu();
+    toast.success(item.available ? "Item desativado." : "Item ativado!");
   };
 
   const customerLink = `${window.location.origin}/cliente?est=${estId}`;
-  const copyLink = () => { navigator.clipboard.writeText(customerLink); toast.success("Link copiado!"); };
+  const copyLink = () => {
+    navigator.clipboard.writeText(customerLink);
+    setLinkCopied(true);
+    toast.success("Link copiado!");
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
 
   const handleLogout = () => {
     sessionStorage.removeItem("establishment_id");
@@ -276,14 +289,12 @@ const Dashboard = () => {
     navigate("/");
   };
 
-  // Live countdown for days remaining - recalculates every 3 seconds
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 3000);
+    const interval = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(interval);
   }, []);
 
-  // Also re-fetch establishment data every 30s for paid_until sync
   useEffect(() => {
     if (!estId) return;
     const interval = setInterval(async () => {
@@ -302,32 +313,40 @@ const Dashboard = () => {
   const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
 
+  const categories = [...new Set(menuItems.map((m) => m.category))];
+
   if (blocked) {
     const whatsappUrl = `https://wa.me/557799927624?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${estData?.name || ""}" (ID: ${estData?.id || ""}). Plano R$ 75,00 / 15 dias.`)}`;
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <AlertTriangle className="h-16 w-16 text-primary mx-auto" />
-          <h2 className="font-heading font-bold text-2xl text-foreground mt-4">Acesso Suspenso</h2>
-          <p className="text-muted-foreground mt-2">
-            O período de acesso do seu estabelecimento expirou ou foi desativado pelo administrador.
+      <div className="min-h-screen bg-gradient-to-br from-background to-secondary flex items-center justify-center px-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center max-w-md bg-card rounded-2xl p-8 shadow-lg border border-border"
+        >
+          <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <AlertTriangle className="h-10 w-10 text-destructive" />
+          </div>
+          <h2 className="font-heading font-bold text-2xl text-foreground mt-2">Acesso Suspenso</h2>
+          <p className="text-muted-foreground mt-3 leading-relaxed">
+            O período de acesso do seu estabelecimento expirou ou foi desativado.
           </p>
-          <p className="text-muted-foreground mt-2">
-            Para renovar, entre em contato pelo WhatsApp (R$ 75,00 / 15 dias).
+          <p className="text-muted-foreground mt-1 text-sm">
+            Para renovar: <span className="font-semibold text-foreground">R$ 75,00 / 15 dias</span>
           </p>
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 mt-6 bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-3 px-6 rounded-xl transition-colors text-base"
+            className="inline-flex items-center gap-2 mt-6 bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-3 px-6 rounded-xl transition-colors text-base shadow-md"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.75.75 0 00.917.918l4.462-1.494A11.943 11.943 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.237 0-4.308-.744-5.975-1.999l-.417-.312-2.648.886.886-2.648-.312-.417A9.935 9.935 0 012 12C2 6.486 6.486 2 12 2s10 4.486 10 10-4.486 10-10 10z"/></svg>
-            Chamar no WhatsApp
+            Renovar pelo WhatsApp
           </a>
           <div className="mt-4">
-            <Button variant="outline" onClick={handleLogout}>Voltar ao Início</Button>
+            <Button variant="outline" onClick={handleLogout} className="w-full">Voltar ao Início</Button>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -335,318 +354,517 @@ const Dashboard = () => {
   if (tablesLoading || !estData) {
     return (
       <div className="min-h-screen bg-secondary flex items-center justify-center">
-        <UtensilsCrossed className="h-10 w-10 text-primary animate-pulse-dot" />
+        <div className="flex flex-col items-center gap-3">
+          <UtensilsCrossed className="h-10 w-10 text-primary animate-pulse" />
+          <p className="text-sm text-muted-foreground">Carregando painel...</p>
+        </div>
       </div>
     );
   }
 
+  const tabs: { id: AdminTab; label: string; icon: React.ElementType; count?: number }[] = [
+    { id: "mesas", label: "Mesas", icon: ClipboardList, count: occupiedCount > 0 ? occupiedCount : undefined },
+    { id: "cardapio", label: "Cardápio", icon: Settings, count: menuItems.length > 0 ? menuItems.length : undefined },
+    { id: "vendas", label: "Vendas", icon: BarChart3 },
+    { id: "depoimento", label: "Depoimento", icon: MessageSquare },
+  ];
+
   return (
     <div className="min-h-screen bg-secondary">
-      <header className="bg-card border-b border-border sticky top-0 z-40">
+      {/* Header */}
+      <header className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
         <div className="container mx-auto flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={handleLogout}>
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="hover:bg-muted">
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <UtensilsCrossed className="h-5 w-5 text-primary" />
-            <div className="hidden sm:block">
-              <span className="font-heading font-bold text-foreground text-sm">{estData.name}</span>
-              <span className="text-xs text-muted-foreground ml-2 flex items-center gap-1 inline-flex">
-                <Clock className="h-3 w-3" /> {daysLeft} dias restantes
-                <RefreshCw className="h-3 w-3 text-primary animate-spin" style={{ animationDuration: '3s' }} />
-              </span>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                <UtensilsCrossed className="h-4 w-4 text-primary" />
+              </div>
+              <div className="hidden sm:block">
+                <p className="font-heading font-bold text-foreground text-sm leading-tight">{estData.name}</p>
+                <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {daysLeft === 0 ? "Expira hoje!" : `${daysLeft} dias restantes`}
+                </p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden sm:inline text-muted-foreground">
-              <span className="font-semibold text-foreground">{occupiedCount}</span> ocupadas
-            </span>
-            <span className="text-muted-foreground">
-              Total: <span className="font-semibold text-primary">R$ {totalRevenue.toFixed(2)}</span>
-            </span>
+
+          {/* Stats bar */}
+          <div className="flex items-center gap-3 text-sm">
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-muted rounded-lg">
+              <div className="w-2 h-2 rounded-full bg-amber-500" />
+              <span className="text-foreground font-semibold">{occupiedCount}</span>
+              <span className="text-muted-foreground text-xs">ocupadas</span>
+            </div>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 rounded-lg">
+              <DollarSign className="h-3.5 w-3.5 text-primary" />
+              <span className="font-bold text-primary">R$ {totalRevenue.toFixed(2)}</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={copyLink}
+              className={`hidden sm:flex gap-1.5 transition-all ${linkCopied ? "border-emerald-500 text-emerald-600" : ""}`}
+            >
+              {linkCopied ? <CheckCircle className="h-3.5 w-3.5" /> : <LinkIcon className="h-3.5 w-3.5" />}
+              <span className="text-xs">{linkCopied ? "Copiado!" : "Link Cliente"}</span>
+            </Button>
           </div>
         </div>
       </header>
 
-      <div className="container mx-auto px-4 pt-4">
-        {daysLeft <= 5 && (
-          <div className="mb-4 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4 flex items-center gap-3">
-            <AlertTriangle className="h-6 w-6 text-destructive flex-shrink-0" />
-            <div className="flex-1">
-              <p className="font-heading font-bold text-destructive text-sm">
-                {daysLeft === 0 ? "Seu plano expira hoje!" : `Seu plano expira em ${daysLeft} dia${daysLeft > 1 ? "s" : ""}!`}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">Entre em contato para renovar e não perder o acesso.</p>
-            </div>
-            <a
-              href={`https://wa.me/557799927624?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${estData.name}". Plano R$ 75,00 / 15 dias.`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-2 px-4 rounded-lg text-xs transition-colors flex-shrink-0"
+      <div className="container mx-auto px-4 pt-4 pb-10">
+        {/* Expiry warning */}
+        <AnimatePresence>
+          {daysLeft <= 5 && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-4 rounded-xl border-2 border-destructive/40 bg-destructive/10 p-4 flex items-center gap-3"
             >
-              Renovar
-            </a>
+              <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
+              <div className="flex-1">
+                <p className="font-semibold text-destructive text-sm">
+                  {daysLeft === 0 ? "Seu plano expira hoje!" : `Plano expira em ${daysLeft} dia${daysLeft > 1 ? "s" : ""}!`}
+                </p>
+                <p className="text-xs text-muted-foreground">Renove para não perder o acesso.</p>
+              </div>
+              <a
+                href={`https://wa.me/557799927624?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do "${estData.name}". Plano R$ 75,00 / 15 dias.`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-2 px-4 rounded-lg text-xs transition-colors flex-shrink-0"
+              >
+                Renovar
+              </a>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile header info */}
+        <div className="sm:hidden mb-3 bg-card rounded-xl p-3 shadow-sm border border-border flex items-center justify-between">
+          <div>
+            <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
+            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+              <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+            </p>
           </div>
-        )}
-        <div className="sm:hidden mb-3 bg-card rounded-lg p-3 shadow-card">
-          <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
-          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-            <Clock className="h-3 w-3" /> {daysLeft} dias restantes
-            <RefreshCw className="h-3 w-3 text-primary animate-spin" style={{ animationDuration: '3s' }} />
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2 mb-4">
-          <Button variant={activeTab === "mesas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("mesas")}>
-            <ClipboardList className="h-4 w-4 mr-1" /> Mesas
-          </Button>
-          <Button variant={activeTab === "cardapio" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("cardapio")}>
-            <Settings className="h-4 w-4 mr-1" /> Cardápio
-          </Button>
-          <Button variant={activeTab === "vendas" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("vendas")}>
-            <BarChart3 className="h-4 w-4 mr-1" /> Vendas
-          </Button>
-          <Button variant={activeTab === "depoimento" ? "default" : "outline"} size="sm" onClick={() => setActiveTab("depoimento")}>
-            <MessageSquare className="h-4 w-4 mr-1" /> <span className="hidden sm:inline">Depoimento</span>
-          </Button>
-          <Button variant="outline" size="sm" onClick={copyLink}>
-            <LinkIcon className="h-4 w-4 mr-1" /> Link
+          <Button variant="outline" size="sm" onClick={copyLink} className="gap-1">
+            <LinkIcon className="h-3.5 w-3.5" />
+            <span className="text-xs">Link</span>
           </Button>
         </div>
 
-        {activeTab === "mesas" && (
-          <>
-            <div className="flex flex-wrap items-center gap-4 text-xs mb-4">
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-success" /> Livre</span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-warning" /> Ocupada</span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-primary" /> Conta Aberta</span>
-              <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-orange-400" /> Entregue</span>
-              <div className="flex items-center gap-2 ml-auto">
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { refetchTables(); refetchOrders(); toast.success("Atualizado!"); }}>
-                  <RefreshCw className="h-4 w-4 text-primary animate-spin" style={{ animationDuration: '3s' }} />
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setAddTableDialogOpen(true)}>
-                  <Plus className="h-4 w-4 mr-1" /> Adicionar Mesas
-                </Button>
-                <Button variant="outline" size="sm" className="text-primary" onClick={() => {
-                  const freeTables = tables.filter(t => t.status === "livre");
-                  if (freeTables.length === 0) { toast.error("Nenhuma mesa livre para remover."); return; }
-                  const lastFree = freeTables[freeTables.length - 1];
-                  handleDeleteTable(lastFree.id);
-                }}>
-                  <Trash2 className="h-4 w-4 mr-1" /> Remover Mesa
-                </Button>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-              {tables.map((table) => {
-                const cfg = statusConfig[table.status as keyof typeof statusConfig] || statusConfig.livre;
-                const info = getTableOrderInfo(table.id);
-                return (
-                  <button key={table.id} onClick={() => { setSelectedTableId(table.id); setTableDialogOpen(true); }}
-                    className={`relative rounded-xl border-2 ${cfg.bg} p-4 flex flex-col items-center gap-1 transition-all duration-300 hover:scale-105 hover:shadow-card-hover cursor-pointer`}>
-                    <span className={`absolute top-2 right-2 w-2.5 h-2.5 rounded-full ${cfg.dot} animate-pulse-dot`} />
-                    <span className="font-heading font-bold text-foreground text-sm">Mesa {table.table_number}</span>
-                    <span className="text-[10px] text-muted-foreground">{cfg.label}</span>
-                    {info.total > 0 && <span className="text-xs font-bold text-primary mt-1">R$ {info.total.toFixed(2)}</span>}
-                    {(() => {
-                      const activeOrder = info.orders.find((o: any) => o.payment_method && o.status === "aberta");
-                      if (!activeOrder) return null;
-                      const pm = (activeOrder as any).payment_method;
-                      return (
-                        <span className="text-[10px] font-semibold text-primary mt-0.5">
-                          {pm === "cartao" ? "💳 Cartão" : pm === "pix" ? "📱 Pix" : "💵 Dinheiro"}
-                        </span>
-                      );
-                    })()}
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
+        {/* Tabs */}
+        <div className="flex gap-1.5 mb-5 bg-card p-1.5 rounded-xl border border-border shadow-sm overflow-x-auto">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap flex-1 justify-center ${
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${isActive ? "bg-white/20" : "bg-primary/10 text-primary"}`}>
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-        {activeTab === "cardapio" && (
-          <div className="space-y-6">
-            <div className="bg-card rounded-xl p-6 shadow-card">
-              <h3 className="font-heading font-semibold text-foreground mb-4">Adicionar Item</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                <div>
-                  <Label className="text-xs text-muted-foreground">Nome</Label>
-                  <Input placeholder="Ex: Hambúrguer" value={newItemName} onChange={(e) => setNewItemName(e.target.value)} />
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground">Preço (R$)</Label>
-                  <Input type="number" step="0.01" placeholder="25.00" value={newItemPrice} onChange={(e) => setNewItemPrice(e.target.value)} />
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground">Categoria</Label>
-                  <Input placeholder="Geral" value={newItemCategory} onChange={(e) => setNewItemCategory(e.target.value)} />
-                </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground">Imagem</Label>
-                  <label className="flex items-center gap-2 cursor-pointer border border-border rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors">
-                    <ImagePlus className="h-4 w-4 text-primary" />
-                    {newItemImage ? newItemImage.name.slice(0, 15) + "..." : "Escolher foto"}
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => setNewItemImage(e.target.files?.[0] || null)} />
-                  </label>
-                </div>
-                <div className="flex items-end">
-                  <Button variant="cta" className="w-full" onClick={handleAddMenuItem}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
+        <AnimatePresence mode="wait">
+          {/* === MESAS === */}
+          {activeTab === "mesas" && (
+            <motion.div
+              key="mesas"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+            >
+              {/* Legend + controls */}
+              <div className="flex flex-wrap items-center gap-3 text-xs mb-4">
+                {Object.entries(statusConfig).map(([key, cfg]) => (
+                  <span key={key} className="flex items-center gap-1.5 text-muted-foreground">
+                    <span className={`w-2.5 h-2.5 rounded-full ${cfg.dot}`} />
+                    {cfg.label}
+                  </span>
+                ))}
+                <div className="flex items-center gap-2 ml-auto">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => { refetchTables(); refetchOrders(); toast.success("Atualizado!"); }}
+                  >
+                    <RefreshCw className="h-4 w-4 text-primary" />
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setAddTableDialogOpen(true)}>
+                    <Plus className="h-4 w-4 mr-1" /> Adicionar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => {
+                      const freeTables = tables.filter(t => t.status === "livre");
+                      if (freeTables.length === 0) { toast.error("Nenhuma mesa livre para remover."); return; }
+                      handleDeleteTable(freeTables[freeTables.length - 1].id);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" /> Remover
+                  </Button>
                 </div>
               </div>
-            </div>
-            <div className="bg-card rounded-xl p-6 shadow-card">
-              <h3 className="font-heading font-semibold text-foreground mb-4">Itens do Cardápio</h3>
-              {menuItems.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Nenhum item cadastrado.</p>
+
+              {tables.length === 0 ? (
+                <div className="text-center py-16 bg-card rounded-xl border border-border">
+                  <ClipboardList className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+                  <p className="text-muted-foreground font-medium">Nenhuma mesa cadastrada</p>
+                  <p className="text-sm text-muted-foreground mt-1">Clique em "Adicionar" para criar suas mesas</p>
+                </div>
               ) : (
-                <div className="space-y-2">
-                  {menuItems.map((item) => (
-                    <div key={item.id} className={`flex items-center justify-between rounded-lg border border-border p-3 ${!item.available ? "opacity-50" : ""}`}>
-                      <div className="flex items-center gap-3">
-                        {item.image_url ? (
-                          <img src={item.image_url} alt={item.name} className="w-12 h-12 rounded-lg object-cover" />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center">
-                            <ImagePlus className="h-5 w-5 text-muted-foreground" />
-                          </div>
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3">
+                  {tables.map((table) => {
+                    const cfg = statusConfig[table.status as keyof typeof statusConfig] || statusConfig.livre;
+                    const info = getTableOrderInfo(table.id);
+                    const activeOrder = info.orders.find((o: any) => o.payment_method && o.status === "aberta");
+                    return (
+                      <motion.button
+                        key={table.id}
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => { setSelectedTableId(table.id); setTableDialogOpen(true); }}
+                        className={`relative rounded-xl border-2 ${cfg.border} ${cfg.bg} p-3 flex flex-col items-center gap-0.5 transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md`}
+                      >
+                        <span className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${cfg.dot} ${table.status !== "livre" ? "animate-pulse" : ""}`} />
+                        <span className="font-heading font-bold text-foreground text-base">{table.table_number}</span>
+                        <span className="text-[10px] text-muted-foreground">{cfg.label}</span>
+                        {info.total > 0 && (
+                          <span className="text-[11px] font-bold text-primary mt-0.5">R$ {info.total.toFixed(2)}</span>
                         )}
-                        <div>
-                          <p className="font-medium text-foreground text-sm">{item.name}</p>
-                          <p className="text-xs text-muted-foreground">{item.category} • R$ {item.price.toFixed(2)}</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-2 items-center">
-                        <label className="cursor-pointer">
-                          <ImagePlus className="h-4 w-4 text-primary hover:text-primary/80 transition-colors" />
-                          <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) handleUploadImage(item, e.target.files[0]); }} />
-                        </label>
-                        <Button variant="outline" size="sm" onClick={() => handleToggleAvailability(item)}>
-                          {item.available ? "Desativar" : "Ativar"}
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-primary" onClick={() => handleDeleteMenuItem(item.id)}>
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
+                        {activeOrder && (
+                          <span className="text-[10px] font-semibold text-blue-600 mt-0.5">
+                            {(activeOrder as any).payment_method === "cartao" ? "💳" : (activeOrder as any).payment_method === "pix" ? "📱" : "💵"}
+                          </span>
+                        )}
+                      </motion.button>
+                    );
+                  })}
                 </div>
               )}
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {activeTab === "vendas" && (
-          <div className="space-y-4">
-            <div className="bg-card rounded-xl p-6 shadow-card">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-heading font-semibold text-foreground flex items-center gap-2">
-                  <BarChart3 className="h-5 w-5 text-primary" /> Resumo de Vendas — Hoje
-                </h3>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={fetchDailySales}>
-                  <RefreshCw className="h-4 w-4 text-primary" />
-                </Button>
-              </div>
-
-              {salesLoading ? (
-                <p className="text-muted-foreground text-sm animate-pulse">Carregando...</p>
-              ) : dailySales.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Nenhuma venda finalizada hoje.</p>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
-                    <div className="bg-muted rounded-lg p-4 text-center">
-                      <p className="text-2xl font-heading font-bold text-primary">{dailySales.length}</p>
-                      <p className="text-xs text-muted-foreground">Pedidos</p>
-                    </div>
-                    <div className="bg-muted rounded-lg p-4 text-center">
-                      <p className="text-2xl font-heading font-bold text-success">
-                        R$ {dailySales.reduce((s, o) => s + o.total, 0).toFixed(2)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">Total do Dia</p>
-                    </div>
-                    <div className="bg-muted rounded-lg p-4 text-center">
-                      <p className="text-2xl font-heading font-bold text-foreground">
-                        R$ {(dailySales.reduce((s, o) => s + o.total, 0) / dailySales.length).toFixed(2)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">Ticket Médio</p>
-                    </div>
+          {/* === CARDÁPIO === */}
+          {activeTab === "cardapio" && (
+            <motion.div
+              key="cardapio"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-4"
+            >
+              {/* Add item toggle */}
+              <button
+                onClick={() => setShowAddItem(!showAddItem)}
+                className="w-full flex items-center justify-between bg-card rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Plus className="h-4 w-4 text-primary" />
                   </div>
+                  <span className="font-heading font-semibold text-foreground">Adicionar Novo Item</span>
+                </div>
+                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${showAddItem ? "rotate-180" : ""}`} />
+              </button>
 
-                  <h4 className="font-heading font-semibold text-foreground text-sm mb-3">Pedidos Finalizados</h4>
-                  <div className="space-y-2 max-h-[50vh] overflow-y-auto">
-                    {dailySales.map((sale) => (
-                      <div key={sale.orderId} className="border border-border rounded-lg p-3">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs text-muted-foreground">{sale.time}</span>
-                          <span className="font-semibold text-primary text-sm">R$ {sale.total.toFixed(2)}</span>
+              <AnimatePresence>
+                {showAddItem && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="bg-card rounded-xl p-5 border border-border shadow-sm space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-xs font-medium text-muted-foreground">Nome do item *</Label>
+                          <Input placeholder="Ex: Hambúrguer Artesanal" value={newItemName} onChange={(e) => setNewItemName(e.target.value)} className="mt-1" />
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {sale.items.map((i, idx) => (
-                            <span key={idx}>
-                              {i.qty}x {i.name}{idx < sale.items.length - 1 ? " • " : ""}
-                            </span>
+                        <div>
+                          <Label className="text-xs font-medium text-muted-foreground">Preço (R$) *</Label>
+                          <Input type="number" step="0.01" placeholder="25.00" value={newItemPrice} onChange={(e) => setNewItemPrice(e.target.value)} className="mt-1" />
+                        </div>
+                        <div>
+                          <Label className="text-xs font-medium text-muted-foreground">Categoria</Label>
+                          <Input placeholder="Ex: Lanches, Bebidas, Sobremesas" value={newItemCategory} onChange={(e) => setNewItemCategory(e.target.value)} className="mt-1" />
+                        </div>
+                        <div>
+                          <Label className="text-xs font-medium text-muted-foreground">Foto do produto</Label>
+                          <label className="mt-1 flex items-center gap-2 cursor-pointer border border-border rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors">
+                            <ImagePlus className="h-4 w-4 text-primary flex-shrink-0" />
+                            <span className="truncate">{newItemImage ? newItemImage.name : "Clique para escolher"}</span>
+                            <input type="file" accept="image/*" className="hidden" onChange={(e) => setNewItemImage(e.target.files?.[0] || null)} />
+                          </label>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button variant="cta" className="flex-1" onClick={handleAddMenuItem}>
+                          <Plus className="h-4 w-4 mr-1" /> Adicionar Item
+                        </Button>
+                        <Button variant="outline" onClick={() => setShowAddItem(false)}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Menu items list by category */}
+              {menuItems.length === 0 ? (
+                <div className="text-center py-16 bg-card rounded-xl border border-border">
+                  <Settings className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+                  <p className="text-muted-foreground font-medium">Cardápio vazio</p>
+                  <p className="text-sm text-muted-foreground mt-1">Adicione seus primeiros itens acima</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {categories.map((cat) => {
+                    const catItems = menuItems.filter((m) => m.category === cat);
+                    return (
+                      <div key={cat} className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+                        <div className="px-4 py-3 bg-muted/50 border-b border-border flex items-center justify-between">
+                          <h3 className="font-heading font-semibold text-foreground text-sm">{cat}</h3>
+                          <Badge variant="secondary" className="text-xs">{catItems.length} {catItems.length === 1 ? "item" : "itens"}</Badge>
+                        </div>
+                        <div className="divide-y divide-border">
+                          {catItems.map((item) => (
+                            <motion.div
+                              key={item.id}
+                              layout
+                              className={`flex items-center gap-3 p-3 transition-opacity ${!item.available ? "opacity-50" : ""}`}
+                            >
+                              <div className="relative flex-shrink-0">
+                                {item.image_url ? (
+                                  <img src={item.image_url} alt={item.name} className="w-14 h-14 rounded-lg object-cover" />
+                                ) : (
+                                  <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center">
+                                    <ImagePlus className="h-5 w-5 text-muted-foreground/50" />
+                                  </div>
+                                )}
+                                <label className="absolute -bottom-1 -right-1 cursor-pointer w-5 h-5 bg-card border border-border rounded-full flex items-center justify-center hover:bg-muted transition-colors">
+                                  <Pencil className="h-2.5 w-2.5 text-muted-foreground" />
+                                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.[0]) handleUploadImage(item, e.target.files[0]); }} />
+                                </label>
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-medium text-foreground text-sm truncate">{item.name}</p>
+                                <p className="text-sm font-bold text-primary">R$ {item.price.toFixed(2)}</p>
+                              </div>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className={`text-xs h-7 px-2.5 ${item.available ? "text-muted-foreground" : "text-emerald-600 border-emerald-300"}`}
+                                  onClick={() => handleToggleAvailability(item)}
+                                >
+                                  {item.available ? <EyeOff className="h-3.5 w-3.5 mr-1" /> : <Eye className="h-3.5 w-3.5 mr-1" />}
+                                  {item.available ? "Ocultar" : "Exibir"}
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDeleteMenuItem(item.id)}>
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </motion.div>
                           ))}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </>
+                    );
+                  })}
+                </div>
               )}
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {activeTab === "depoimento" && (
-          <div className="space-y-4">
-            <div className="bg-card rounded-xl p-6 shadow-card">
-              <h3 className="font-heading font-semibold text-foreground flex items-center gap-2 mb-4">
-                <MessageSquare className="h-5 w-5 text-primary" /> Deixe seu depoimento sobre o site
-              </h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Seu comentário aparecerá na página inicial para outros estabelecimentos verem!
-              </p>
-              <div className="space-y-3">
-                <div>
-                  <Label className="text-xs text-muted-foreground">Avaliação</Label>
-                  <div className="flex gap-1 mt-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button key={n} onClick={() => setTestimonialRating(n)} className="p-0.5">
-                        <Star className={`h-6 w-6 ${n <= testimonialRating ? "fill-warning text-warning" : "text-muted"}`} />
-                      </button>
-                    ))}
+          {/* === VENDAS === */}
+          {activeTab === "vendas" && (
+            <motion.div
+              key="vendas"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-4"
+            >
+              <div className="bg-card rounded-xl p-5 border border-border shadow-sm">
+                <div className="flex items-center justify-between mb-5">
+                  <div>
+                    <h3 className="font-heading font-semibold text-foreground flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5 text-primary" /> Vendas de Hoje
+                    </h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</p>
                   </div>
+                  <Button variant="outline" size="sm" onClick={fetchDailySales} className="gap-1.5">
+                    <RefreshCw className="h-3.5 w-3.5" /> Atualizar
+                  </Button>
                 </div>
-                <div>
-                  <Label className="text-xs text-muted-foreground">Sua mensagem</Label>
-                  <Textarea
-                    placeholder="Conte como o ComandaFácil ajudou seu restaurante..."
-                    value={testimonialMessage}
-                    onChange={(e) => setTestimonialMessage(e.target.value)}
-                    className="mt-1 resize-none"
-                    rows={4}
-                  />
-                </div>
-                <Button variant="cta" className="w-full" onClick={handleSendTestimonial} disabled={sendingTestimonial || !testimonialMessage.trim()}>
-                  <Send className="h-4 w-4 mr-1" />
-                  {sendingTestimonial ? "Enviando..." : "Enviar Depoimento"}
-                </Button>
+
+                {salesLoading ? (
+                  <div className="space-y-3">
+                    {[1,2,3].map(i => <div key={i} className="h-16 bg-muted rounded-lg animate-pulse" />)}
+                  </div>
+                ) : dailySales.length === 0 ? (
+                  <div className="text-center py-12">
+                    <ShoppingBag className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
+                    <p className="text-muted-foreground font-medium">Nenhuma venda finalizada hoje</p>
+                    <p className="text-sm text-muted-foreground mt-1">As vendas aparecerão quando você finalizar mesas</p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Summary cards */}
+                    <div className="grid grid-cols-3 gap-3 mb-6">
+                      <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 text-center">
+                        <ShoppingBag className="h-5 w-5 text-primary mx-auto mb-1" />
+                        <p className="text-2xl font-heading font-bold text-primary">{dailySales.length}</p>
+                        <p className="text-xs text-muted-foreground">Pedidos</p>
+                      </div>
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
+                        <TrendingUp className="h-5 w-5 text-emerald-600 mx-auto mb-1" />
+                        <p className="text-2xl font-heading font-bold text-emerald-600">
+                          R$ {dailySales.reduce((s, o) => s + o.total, 0).toFixed(2)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">Total do Dia</p>
+                      </div>
+                      <div className="bg-muted rounded-xl p-4 text-center">
+                        <DollarSign className="h-5 w-5 text-muted-foreground mx-auto mb-1" />
+                        <p className="text-2xl font-heading font-bold text-foreground">
+                          R$ {(dailySales.reduce((s, o) => s + o.total, 0) / dailySales.length).toFixed(2)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">Ticket Médio</p>
+                      </div>
+                    </div>
+
+                    <h4 className="font-heading font-semibold text-foreground text-sm mb-3 flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 text-emerald-500" /> Pedidos Finalizados
+                    </h4>
+                    <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+                      {dailySales.map((sale, idx) => (
+                        <motion.div
+                          key={sale.orderId}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: idx * 0.05 }}
+                          className="border border-border rounded-xl p-3.5 hover:bg-muted/30 transition-colors"
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3" /> {sale.time}
+                            </span>
+                            <span className="font-bold text-emerald-600 text-sm">R$ {sale.total.toFixed(2)}</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
+                            {sale.items.map((i, iIdx) => (
+                              <span key={iIdx} className="flex items-center gap-0.5">
+                                <span className="font-medium text-foreground">{i.qty}x</span> {i.name}
+                              </span>
+                            ))}
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+
+          {/* === DEPOIMENTO === */}
+          {activeTab === "depoimento" && (
+            <motion.div
+              key="depoimento"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+            >
+              <div className="bg-card rounded-xl p-6 border border-border shadow-sm max-w-lg mx-auto">
+                <div className="text-center mb-6">
+                  <div className="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Star className="h-7 w-7 text-amber-500 fill-amber-500" />
+                  </div>
+                  <h3 className="font-heading font-semibold text-foreground text-lg">Deixe seu Depoimento</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Seu comentário aparecerá na página inicial do ComandaFácil!
+                  </p>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="text-xs font-medium text-muted-foreground">Sua avaliação</Label>
+                    <div className="flex gap-2 mt-2 justify-center">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button key={n} onClick={() => setTestimonialRating(n)} className="p-1 hover:scale-110 transition-transform">
+                          <Star className={`h-8 w-8 transition-all ${n <= testimonialRating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}`} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium text-muted-foreground">Sua mensagem</Label>
+                    <Textarea
+                      placeholder="Conte como o ComandaFácil ajudou seu restaurante. Seja específico — isso ajuda outros donos a conhecerem o sistema!"
+                      value={testimonialMessage}
+                      onChange={(e) => setTestimonialMessage(e.target.value)}
+                      className="mt-1.5 resize-none"
+                      rows={5}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1 text-right">{testimonialMessage.length}/300</p>
+                  </div>
+                  <Button
+                    variant="cta"
+                    className="w-full"
+                    onClick={handleSendTestimonial}
+                    disabled={sendingTestimonial || !testimonialMessage.trim()}
+                  >
+                    <Send className="h-4 w-4 mr-2" />
+                    {sendingTestimonial ? "Enviando..." : "Enviar Depoimento"}
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Table Detail / Order Control Dialog */}
+      {/* Table Detail Dialog */}
       <Dialog open={tableDialogOpen} onOpenChange={setTableDialogOpen}>
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-heading flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-primary" /> Mesa {selectedTableData?.table_number}
+              <div className={`w-3 h-3 rounded-full ${statusConfig[selectedTableData?.status || "livre"]?.dot}`} />
+              Mesa {selectedTableData?.table_number}
+              <Badge variant="outline" className="ml-1 text-xs">
+                {statusConfig[selectedTableData?.status || "livre"]?.label}
+              </Badge>
             </DialogTitle>
             <DialogDescription>
-              {selectedTableData?.status === "livre" ? "Mesa livre — sem pedidos ativos." : "Gerencie os pedidos desta mesa."}
+              {selectedTableData?.status === "livre" ? "Mesa livre — nenhum pedido ativo." : "Gerencie os pedidos desta mesa."}
             </DialogDescription>
           </DialogHeader>
 
@@ -658,8 +876,16 @@ const Dashboard = () => {
             if (tableStatus === "livre") {
               return (
                 <div className="space-y-4 mt-2">
-                  <p className="text-sm text-muted-foreground text-center py-4">Nenhum pedido ativo nesta mesa.</p>
-                  <Button variant="outline" className="w-full text-primary" size="sm" onClick={() => { handleDeleteTable(selectedTableId); setTableDialogOpen(false); }}>
+                  <div className="text-center py-6 text-muted-foreground">
+                    <CheckCircle className="h-8 w-8 text-emerald-400 mx-auto mb-2" />
+                    <p className="text-sm">Mesa disponível para novos clientes.</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+                    size="sm"
+                    onClick={() => { handleDeleteTable(selectedTableId); setTableDialogOpen(false); }}
+                  >
                     <Trash2 className="h-4 w-4 mr-1" /> Remover Mesa
                   </Button>
                 </div>
@@ -668,74 +894,84 @@ const Dashboard = () => {
 
             return (
               <div className="space-y-4 mt-2">
-                {/* Order items */}
-                <div className="space-y-2">
-                  {info.items.map((item, i) => (
-                    <div key={i} className="flex justify-between text-sm">
-                      <span className="text-foreground">{item.quantity}x {item.name}</span>
-                      <span className="text-muted-foreground">R$ {item.total.toFixed(2)}</span>
-                    </div>
-                  ))}
-                  <div className="border-t border-border pt-3 flex justify-between font-bold">
-                    <span className="text-foreground">Total</span>
-                    <span className="text-primary text-lg">R$ {info.total.toFixed(2)}</span>
-                  </div>
+                {/* Items summary */}
+                <div className="bg-muted/50 rounded-xl p-4 space-y-2">
+                  {info.items.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center">Nenhum item no pedido</p>
+                  ) : (
+                    <>
+                      {info.items.map((item, i) => (
+                        <div key={i} className="flex justify-between text-sm">
+                          <span className="text-foreground">{item.quantity}x {item.name}</span>
+                          <span className="text-muted-foreground">R$ {item.total.toFixed(2)}</span>
+                        </div>
+                      ))}
+                      <div className="border-t border-border pt-2 flex justify-between font-bold">
+                        <span className="text-foreground">Total</span>
+                        <span className="text-primary text-lg">R$ {info.total.toFixed(2)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
-                {/* Order status controls */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-foreground">Controle de Pedidos</h4>
-                  {activeOrders.map((order) => (
-                    <div key={order.id} className="rounded-lg border border-border p-3 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-muted-foreground">Pedido #{order.id.slice(0, 6)}</span>
-                        <div className="flex items-center gap-2">
-                          {(order as any).payment_method && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                              {(order as any).payment_method === "cartao" ? "💳 Cartão" : (order as any).payment_method === "pix" ? "📱 Pix" : "💵 Dinheiro"}
+                {/* Order controls */}
+                {activeOrders.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-semibold text-foreground">Pedidos Ativos</h4>
+                    {activeOrders.map((order) => (
+                      <div key={order.id} className="rounded-xl border border-border p-3 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-muted-foreground font-mono">#{order.id.slice(0, 8)}</span>
+                          <div className="flex items-center gap-1.5">
+                            {(order as any).payment_method && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                                {(order as any).payment_method === "cartao" ? "💳 Cartão" : (order as any).payment_method === "pix" ? "📱 Pix" : "💵 Dinheiro"}
+                              </span>
+                            )}
+                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                              order.status === "preparando" ? "bg-amber-100 text-amber-700" :
+                              order.status === "a_caminho" ? "bg-emerald-100 text-emerald-700" :
+                              order.status === "entregue" ? "bg-orange-100 text-orange-700" :
+                              order.status === "aberta" ? "bg-blue-100 text-blue-700" :
+                              "bg-muted text-muted-foreground"
+                            }`}>
+                              {order.status === "preparando" ? "🍳 Preparando" :
+                               order.status === "a_caminho" ? "🚀 A Caminho" :
+                               order.status === "entregue" ? "✅ Entregue" :
+                               order.status === "aberta" ? "💰 Conta Aberta" :
+                               order.status}
                             </span>
+                          </div>
+                        </div>
+                        {(order as any).notes && (
+                          <p className="text-xs text-muted-foreground bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5">
+                            📝 <span className="italic">{(order as any).notes}</span>
+                          </p>
+                        )}
+                        <div className="flex gap-2">
+                          {order.status === "preparando" && (
+                            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white flex-1" onClick={() => handleUpdateOrderStatus(order.id, "a_caminho")}>
+                              <Truck className="h-3.5 w-3.5 mr-1" /> Enviar p/ Mesa
+                            </Button>
                           )}
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                            order.status === "preparando" ? "bg-warning/10 text-warning" :
-                            order.status === "a_caminho" ? "bg-success/10 text-success" :
-                            order.status === "entregue" ? "bg-orange-400/10 text-orange-400" :
-                            order.status === "aberta" ? "bg-primary/10 text-primary" :
-                            "bg-muted text-muted-foreground"
-                          }`}>
-                            {order.status === "preparando" ? "Preparando" :
-                             order.status === "a_caminho" ? "A Caminho" :
-                             order.status === "entregue" ? "Entregue" :
-                             order.status === "aberta" ? "Conta Aberta" :
-                             order.status}
-                          </span>
+                          {order.status === "a_caminho" && (
+                            <Button size="sm" className="bg-orange-500 hover:bg-orange-600 text-white flex-1" onClick={() => handleUpdateOrderStatus(order.id, "entregue")}>
+                              <PackageCheck className="h-3.5 w-3.5 mr-1" /> Confirmar Entrega
+                            </Button>
+                          )}
                         </div>
                       </div>
-                      {(order as any).notes && (
-                        <p className="text-xs text-muted-foreground bg-muted rounded-md px-2 py-1 mt-1">
-                          📝 {(order as any).notes}
-                        </p>
-                      )}
-                      <div className="flex gap-2 flex-wrap">
-                        {order.status === "preparando" && (
-                          <Button size="sm" variant="outline" onClick={() => handleUpdateOrderStatus(order.id, "a_caminho")}>
-                            <Truck className="h-3 w-3 mr-1" /> A Caminho
-                          </Button>
-                        )}
-                        {order.status === "a_caminho" && (
-                          <Button size="sm" variant="outline" onClick={() => handleUpdateOrderStatus(order.id, "entregue")}>
-                            <PackageCheck className="h-3 w-3 mr-1" /> Entregue
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
 
-                {/* Finalize table */}
-                <DialogFooter className="gap-2">
-                  <Button variant="outline" onClick={() => setTableDialogOpen(false)}>Voltar</Button>
-                  <Button variant="cta" onClick={handleFinalizeTable}>
-                    <CheckCircle className="h-4 w-4 mr-1" /> Finalizar Mesa
+                <DialogFooter className="gap-2 pt-2">
+                  <Button variant="outline" onClick={() => setTableDialogOpen(false)}>Fechar</Button>
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                    onClick={handleFinalizeTable}
+                  >
+                    <CheckCircle className="h-4 w-4" /> Finalizar Mesa
                   </Button>
                 </DialogFooter>
               </div>
@@ -749,15 +985,29 @@ const Dashboard = () => {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="font-heading">Adicionar Mesas</DialogTitle>
-            <DialogDescription>Quantas mesas deseja adicionar?</DialogDescription>
+            <DialogDescription>Quantas mesas deseja adicionar ao seu estabelecimento?</DialogDescription>
           </DialogHeader>
           <div className="mt-4">
-            <Label className="text-foreground font-medium">Quantidade</Label>
-            <Input type="number" min={1} value={newTableCount} onChange={(e) => setNewTableCount(e.target.value)} className="mt-2" />
+            <Label className="text-foreground font-medium">Quantidade de mesas</Label>
+            <Input
+              type="number"
+              min={1}
+              max={100}
+              value={newTableCount}
+              onChange={(e) => setNewTableCount(e.target.value)}
+              className="mt-2 text-center text-2xl font-bold h-14"
+              placeholder="1"
+            />
+            <p className="text-xs text-muted-foreground mt-2 text-center">
+              Total atual: {tables.length} mesa{tables.length !== 1 ? "s" : ""}
+              {newTableCount && parseInt(newTableCount) > 0 ? ` → ${tables.length + parseInt(newTableCount)} mesas` : ""}
+            </p>
           </div>
-          <DialogFooter className="mt-4">
-            <Button variant="outline" onClick={() => setAddTableDialogOpen(false)}>Cancelar</Button>
-            <Button variant="cta" onClick={handleAddTables}>Adicionar</Button>
+          <DialogFooter className="mt-4 gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setAddTableDialogOpen(false)}>Cancelar</Button>
+            <Button variant="cta" className="flex-1" onClick={handleAddTables}>
+              <Plus className="h-4 w-4 mr-1" /> Adicionar
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
