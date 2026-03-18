@@ -470,6 +470,45 @@ const SuperAdminPage = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Cleanup Dialog */}
+      <Dialog open={cleanupDialogOpen} onOpenChange={setCleanupDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" /> Limpar Inativos
+            </DialogTitle>
+            <DialogDescription>
+              Remove permanentemente estabelecimentos inativos há mais de X dias, incluindo mesas, pedidos, cardápio e dados relacionados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <Label>Inativos há quantos dias?</Label>
+            <Input
+              type="number"
+              min="1"
+              value={cleanupDays}
+              onChange={(e) => setCleanupDays(e.target.value)}
+              placeholder="Ex: 7"
+            />
+            <p className="text-xs text-muted-foreground">
+              Serão removidos estabelecimentos cujo plano expirou há mais de {cleanupDays || "?"} dias e estão inativos.
+            </p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setCleanupDialogOpen(false)}>Cancelar</Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              onClick={handleCleanupInactive}
+              disabled={cleaningUp}
+            >
+              {cleaningUp ? <RefreshCw className="h-4 w-4 mr-1 animate-spin" /> : <Trash2 className="h-4 w-4 mr-1" />}
+              Apagar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
