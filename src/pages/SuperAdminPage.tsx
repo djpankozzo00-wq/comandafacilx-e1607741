@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus,
-  Plus, MinusCircle, Users, RefreshCw, TrendingUp, Activity, CheckCircle2, XCircle, MessageSquarePlus,
+  Plus, MinusCircle, Users, RefreshCw, TrendingUp, Activity, CheckCircle2, XCircle, MessageSquarePlus, Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
@@ -26,6 +26,9 @@ const SuperAdminPage = () => {
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
   const [insertingTestimonial, setInsertingTestimonial] = useState(false);
+  const [cleanupDialogOpen, setCleanupDialogOpen] = useState(false);
+  const [cleanupDays, setCleanupDays] = useState("7");
+  const [cleaningUp, setCleaningUp] = useState(false);
 
   const FAKE_NAMES = [
     "Restaurante Sabor & Arte", "Cantina Bella Massa", "Churrascaria Fogo Nobre",
@@ -125,6 +128,37 @@ const SuperAdminPage = () => {
     toast.success("ID copiado!");
   };
 
+  const handleCleanupInactive = async () => {
+    const days = parseInt(cleanupDays);
+    if (!days || days < 1) { toast.error("Informe dias válidos."); return; }
+    setCleaningUp(true);
+    const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    // Find inactive establishments expired for more than X days
+    const toDelete = establishments.filter(
+      (e) => !isEstablishmentActive(e) && new Date(e.paid_until).toISOString() < cutoffDate
+    );
+    if (toDelete.length === 0) {
+      toast.info(`Nenhum estabelecimento inativo há mais de ${days} dias.`);
+      setCleaningUp(false);
+      return;
+    }
+    const ids = toDelete.map((e) => e.id);
+    // Delete related data first, then establishment
+    await supabase.from("active_sessions").delete().in("establishment_id", ids);
+    await supabase.from("order_items").delete().in("order_id",
+      (await supabase.from("orders").select("id").in("establishment_id", ids)).data?.map((o) => o.id) || []
+    );
+    await supabase.from("orders").delete().in("establishment_id", ids);
+    await supabase.from("restaurant_tables").delete().in("establishment_id", ids);
+    await supabase.from("menu_items").delete().in("establishment_id", ids);
+    await supabase.from("testimonials").delete().in("establishment_id", ids);
+    await supabase.from("establishments").delete().in("id", ids);
+    refetch();
+    setCleaningUp(false);
+    setCleanupDialogOpen(false);
+    toast.success(`${toDelete.length} estabelecimento(s) removido(s)!`);
+  };
+
   const activeCount = establishments.filter((e) => isEstablishmentActive(e)).length;
   const inactiveCount = establishments.length - activeCount;
 
@@ -187,6 +221,15 @@ const SuperAdminPage = () => {
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
               <span className="hidden sm:inline text-xs">Depoimento</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCleanupDialogOpen(true)}
+              className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline text-xs">Limpar</span>
             </Button>
             <Button variant="outline" size="sm" onClick={refetch} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" />
@@ -423,6 +466,45 @@ const SuperAdminPage = () => {
             <Button variant="outline" className="flex-1" onClick={() => setRenewDialogOpen(false)}>Cancelar</Button>
             <Button variant="cta" className="flex-1" onClick={renewAccess}>
               <CheckCircle2 className="h-4 w-4 mr-1" /> Confirmar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cleanup Dialog */}
+      <Dialog open={cleanupDialogOpen} onOpenChange={setCleanupDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="h-5 w-5" /> Limpar Inativos
+            </DialogTitle>
+            <DialogDescription>
+              Remove permanentemente estabelecimentos inativos há mais de X dias, incluindo mesas, pedidos, cardápio e dados relacionados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <Label>Inativos há quantos dias?</Label>
+            <Input
+              type="number"
+              min="1"
+              value={cleanupDays}
+              onChange={(e) => setCleanupDays(e.target.value)}
+              placeholder="Ex: 7"
+            />
+            <p className="text-xs text-muted-foreground">
+              Serão removidos estabelecimentos cujo plano expirou há mais de {cleanupDays || "?"} dias e estão inativos.
+            </p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setCleanupDialogOpen(false)}>Cancelar</Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              onClick={handleCleanupInactive}
+              disabled={cleaningUp}
+            >
+              {cleaningUp ? <RefreshCw className="h-4 w-4 mr-1 animate-spin" /> : <Trash2 className="h-4 w-4 mr-1" />}
+              Apagar
             </Button>
           </DialogFooter>
         </DialogContent>
