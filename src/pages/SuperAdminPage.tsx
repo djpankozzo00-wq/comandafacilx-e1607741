@@ -26,6 +26,9 @@ const SuperAdminPage = () => {
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
   const [insertingTestimonial, setInsertingTestimonial] = useState(false);
+  const [cleanupDialogOpen, setCleanupDialogOpen] = useState(false);
+  const [cleanupDays, setCleanupDays] = useState("7");
+  const [cleaningUp, setCleaningUp] = useState(false);
 
   const FAKE_NAMES = [
     "Restaurante Sabor & Arte", "Cantina Bella Massa", "Churrascaria Fogo Nobre",
