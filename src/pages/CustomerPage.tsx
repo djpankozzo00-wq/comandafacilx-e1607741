@@ -81,8 +81,7 @@ const CustomerPage = () => {
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [step, setStep] = useState<"select-table" | "menu">(preselectedTable ? "menu" : "select-table");
   const [previewImage, setPreviewImage] = useState<{ url: string; name: string; price: number } | null>(null);
-  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [sendingPayment, setSendingPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "cartao" | "dinheiro" | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [cartExpanded, setCartExpanded] = useState(false);
@@ -121,12 +120,12 @@ const CustomerPage = () => {
   }).filter((c) => c.item);
 
   const sendOrder = async () => {
-    if (!selectedTable || cartCount === 0) return;
+    if (!selectedTable || cartCount === 0 || !paymentMethod) return;
     setSending(true);
     try {
       const { data: order, error: orderError } = await supabase
         .from("orders")
-        .insert({ table_id: selectedTable, status: "preparando", establishment_id: estId, notes: orderNotes.trim() || "" })
+        .insert({ table_id: selectedTable, status: "preparando", establishment_id: estId, notes: orderNotes.trim() || "", payment_method: paymentMethod })
         .select()
         .single();
 
@@ -144,29 +143,13 @@ const CustomerPage = () => {
       setCurrentOrderId(order.id);
       setCart({});
       setOrderNotes("");
+      setPaymentMethod(null);
       setCartExpanded(false);
       toast.success("🎉 Pedido enviado com sucesso!");
     } catch (err: any) {
       toast.error("Erro ao enviar pedido: " + (err?.message || "erro desconhecido"));
     } finally {
       setSending(false);
-    }
-  };
-
-  const handlePaymentMethod = async (method: string) => {
-    if (!currentOrderId) return;
-    setSendingPayment(true);
-    try {
-      await supabase.from("orders").update({ payment_method: method, status: "aberta" }).eq("id", currentOrderId);
-      if (selectedTable) {
-        await supabase.from("restaurant_tables").update({ status: "aberta" }).eq("id", selectedTable);
-      }
-      toast.success(`✅ Pagamento via ${method === "pix" ? "Pix" : method === "cartao" ? "Cartão" : "Dinheiro"} solicitado!`);
-      setPaymentDialogOpen(false);
-    } catch {
-      toast.error("Erro ao solicitar pagamento.");
-    } finally {
-      setSendingPayment(false);
     }
   };
 
@@ -499,11 +482,33 @@ const CustomerPage = () => {
                   </span>
                   <span className="font-bold text-foreground">R$ {cartTotal.toFixed(2)}</span>
                 </button>
+
+                {/* Payment method selector */}
+                <div className="mb-3">
+                  <p className="text-xs text-muted-foreground mb-2 font-medium">💳 Forma de pagamento</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([
+                      { method: "cartao" as const, label: "Cartão", Icon: CreditCard, sel: "border-blue-400 bg-blue-50 text-blue-700", unsel: "border-border bg-muted/40 text-muted-foreground" },
+                      { method: "pix" as const, label: "Pix", Icon: QrCode, sel: "border-emerald-400 bg-emerald-50 text-emerald-700", unsel: "border-border bg-muted/40 text-muted-foreground" },
+                      { method: "dinheiro" as const, label: "Dinheiro", Icon: Banknote, sel: "border-amber-400 bg-amber-50 text-amber-700", unsel: "border-border bg-muted/40 text-muted-foreground" },
+                    ]).map(({ method, label, Icon, sel, unsel }) => (
+                      <button
+                        key={method}
+                        onClick={() => setPaymentMethod(method)}
+                        className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl border-2 transition-all text-xs font-semibold ${paymentMethod === method ? sel : unsel}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <Button
                   variant="cta"
                   className="w-full h-12 text-base font-bold gap-2"
                   onClick={sendOrder}
-                  disabled={sending}
+                  disabled={sending || !paymentMethod}
                 >
                   {sending ? (
                     <>
@@ -529,8 +534,7 @@ const CustomerPage = () => {
           orderId={currentOrderId}
           tableNumber={selectedTableNumber}
           onClose={() => setCurrentOrderId(null)}
-          onNewOrder={() => { setCurrentOrderId(null); setCart({}); setOrderNotes(""); }}
-          onRequestPayment={() => setPaymentDialogOpen(true)}
+          onNewOrder={() => { setCurrentOrderId(null); setCart({}); setOrderNotes(""); setPaymentMethod(null); }}
         />
       )}
 
@@ -561,36 +565,6 @@ const CustomerPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Payment method dialog */}
-      <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <div className="text-center mb-5">
-            <h3 className="font-heading font-bold text-foreground text-xl">Forma de Pagamento</h3>
-            <p className="text-sm text-muted-foreground mt-1">Total: <span className="font-bold text-foreground">R$ {cartTotal > 0 ? cartTotal.toFixed(2) : "—"}</span></p>
-          </div>
-          <div className="space-y-3">
-            {[
-              { method: "cartao", label: "Cartão", icon: CreditCard, color: "text-blue-600", bg: "bg-blue-50 border-blue-200 hover:bg-blue-100" },
-              { method: "pix", label: "Pix", icon: QrCode, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200 hover:bg-emerald-100" },
-              { method: "dinheiro", label: "Dinheiro", icon: Banknote, color: "text-amber-600", bg: "bg-amber-50 border-amber-200 hover:bg-amber-100" },
-            ].map(({ method, label, icon: Icon, color, bg }) => (
-              <motion.button
-                key={method}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${bg} ${sendingPayment ? "opacity-50 cursor-not-allowed" : ""}`}
-                disabled={sendingPayment}
-                onClick={() => handlePaymentMethod(method)}
-              >
-                <div className={`w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-sm`}>
-                  <Icon className={`h-5 w-5 ${color}`} />
-                </div>
-                <span className={`font-bold text-base ${color}`}>{label}</span>
-              </motion.button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

@@ -8,7 +8,6 @@ interface FloatingOrderStatusProps {
   tableNumber: number;
   onClose: () => void;
   onNewOrder: () => void;
-  onRequestPayment?: () => void;
 }
 
 type OrderStatus = "preparando" | "a_caminho" | "entregue" | "aberta" | "fechado";
@@ -81,7 +80,7 @@ const STEPS = [
   { label: "Entregue", status: "entregue" },
 ];
 
-const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder, onRequestPayment }: FloatingOrderStatusProps) => {
+const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder }: FloatingOrderStatusProps) => {
   const [status, setStatus] = useState<OrderStatus>("preparando");
   const [prevStatus, setPrevStatus] = useState<OrderStatus | null>(null);
 
@@ -199,14 +198,6 @@ const FloatingOrderStatus = ({ orderId, tableNumber, onClose, onNewOrder, onRequ
                   animate={{ opacity: 1, height: "auto" }}
                   className="flex gap-2 mt-3"
                 >
-                  {onRequestPayment && (
-                    <button
-                      onClick={onRequestPayment}
-                      className={`flex-1 py-2 rounded-xl text-xs font-bold text-white ${config.dot} transition-opacity hover:opacity-90 shadow-sm`}
-                    >
-                      💳 Pagar Conta
-                    </button>
-                  )}
                   <button
                     onClick={onNewOrder}
                     className="flex-1 py-2 rounded-xl text-xs font-bold bg-white/70 text-foreground hover:bg-white/90 transition-colors"
