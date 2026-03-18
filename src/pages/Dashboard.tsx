@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { differenceInCalendarDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTables, useRealtimeOrders, useMenuItems, type MenuItem, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
