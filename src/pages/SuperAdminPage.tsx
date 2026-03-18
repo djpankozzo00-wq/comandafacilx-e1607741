@@ -64,6 +64,25 @@ const SuperAdminPage = () => {
     toast.success("Depoimento fake inserido com sucesso!");
   };
 
+  // Track this super admin session as online
+  useEffect(() => {
+    const sessionKey = sessionStorage.getItem("super_admin_session_key") || crypto.randomUUID();
+    sessionStorage.setItem("super_admin_session_key", sessionKey);
+
+    const ping = async () => {
+      await supabase.from("active_sessions").upsert(
+        { session_key: sessionKey, establishment_id: null, page: "super_admin", last_seen_at: new Date().toISOString() },
+        { onConflict: "session_key" }
+      );
+    };
+    ping();
+    const interval = setInterval(ping, 10000);
+    return () => {
+      clearInterval(interval);
+      supabase.from("active_sessions").delete().eq("session_key", sessionKey).then(() => {});
+    };
+  }, []);
+
   useEffect(() => {
     const fetchSessions = async () => {
       const cutoff = new Date(Date.now() - 30000).toISOString();
