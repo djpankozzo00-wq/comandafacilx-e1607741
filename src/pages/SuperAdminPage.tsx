@@ -128,6 +128,37 @@ const SuperAdminPage = () => {
     toast.success("ID copiado!");
   };
 
+  const handleCleanupInactive = async () => {
+    const days = parseInt(cleanupDays);
+    if (!days || days < 1) { toast.error("Informe dias válidos."); return; }
+    setCleaningUp(true);
+    const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    // Find inactive establishments expired for more than X days
+    const toDelete = establishments.filter(
+      (e) => !isEstablishmentActive(e) && new Date(e.paid_until).toISOString() < cutoffDate
+    );
+    if (toDelete.length === 0) {
+      toast.info(`Nenhum estabelecimento inativo há mais de ${days} dias.`);
+      setCleaningUp(false);
+      return;
+    }
+    const ids = toDelete.map((e) => e.id);
+    // Delete related data first, then establishment
+    await supabase.from("active_sessions").delete().in("establishment_id", ids);
+    await supabase.from("order_items").delete().in("order_id",
+      (await supabase.from("orders").select("id").in("establishment_id", ids)).data?.map((o) => o.id) || []
+    );
+    await supabase.from("orders").delete().in("establishment_id", ids);
+    await supabase.from("restaurant_tables").delete().in("establishment_id", ids);
+    await supabase.from("menu_items").delete().in("establishment_id", ids);
+    await supabase.from("testimonials").delete().in("establishment_id", ids);
+    await supabase.from("establishments").delete().in("id", ids);
+    refetch();
+    setCleaningUp(false);
+    setCleanupDialogOpen(false);
+    toast.success(`${toDelete.length} estabelecimento(s) removido(s)!`);
+  };
+
   const activeCount = establishments.filter((e) => isEstablishmentActive(e)).length;
   const inactiveCount = establishments.length - activeCount;
 
