@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   UtensilsCrossed, Plus, Minus, ShoppingCart, ArrowLeft, AlertTriangle,
-  CreditCard, Banknote, QrCode, Search, X, ChevronUp, Check,
+  CreditCard, Banknote, QrCode, Search, X, ChevronUp, Check, Wifi,
 } from "lucide-react";
 import FloatingOrderStatus from "@/components/customer/FloatingOrderStatus";
 import { toast } from "sonner";
@@ -68,7 +68,19 @@ const CustomerPage = () => {
   }, [estId]);
 
   const { tables, loading: tablesLoading } = useRealtimeTables(estId || undefined);
-  const { items: menuItems, loading: menuLoading } = useMenuItems(estId || undefined);
+  const { items: menuItems, loading: menuLoading, refetch: refetchMenu } = useMenuItems(estId || undefined);
+  const [syncPulse, setSyncPulse] = useState(false);
+
+  useEffect(() => {
+    if (!estId) return;
+    const interval = setInterval(() => {
+      setSyncPulse(true);
+      refetchMenu();
+      setTimeout(() => setSyncPulse(false), 600);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, [estId]);
+
   const { orders } = useRealtimeOrders(estId || undefined);
 
   const [selectedTable, setSelectedTable] = useState<string | null>(null);
@@ -265,6 +277,10 @@ const CustomerPage = () => {
               <p className="font-heading font-bold text-foreground text-sm truncate">Mesa {selectedTableNumber}</p>
               <p className="text-xs text-muted-foreground truncate">{estData.name}</p>
             </div>
+          </div>
+          <div className={`flex items-center gap-1 px-2 py-1 rounded-full border transition-all duration-300 flex-shrink-0 ${syncPulse ? "bg-emerald-100 border-emerald-300" : "bg-emerald-50 border-emerald-200"}`}>
+            <Wifi className={`h-3 w-3 text-emerald-600 transition-opacity duration-300 ${syncPulse ? "opacity-100" : "opacity-60"}`} />
+            <span className="text-[10px] font-semibold text-emerald-700 hidden sm:inline">Ao vivo</span>
           </div>
           {cartCount > 0 && (
             <motion.div
