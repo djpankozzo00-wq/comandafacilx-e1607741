@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { Star, UtensilsCrossed } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Star, UtensilsCrossed, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Testimonial {
@@ -43,12 +43,15 @@ const FAKE_MESSAGES = [
 ];
 
 const getRandomInterval = () => {
-  // Random between 1 minute (60000ms) and 2 hours (7200000ms)
   return Math.floor(Math.random() * (7200000 - 60000 + 1)) + 60000;
 };
 
+const INITIAL_VISIBLE = 6;
+const LOAD_MORE_COUNT = 6;
+
 const SocialProofSection = () => {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchTestimonials = async () => {
@@ -95,6 +98,18 @@ const SocialProofSection = () => {
 
   if (testimonials.length === 0) return null;
 
+  const visibleTestimonials = testimonials.slice(0, visibleCount);
+  const hasMore = visibleCount < testimonials.length;
+  const isExpanded = visibleCount > INITIAL_VISIBLE;
+
+  const handleShowMore = () => {
+    setVisibleCount((prev) => Math.min(prev + LOAD_MORE_COUNT, testimonials.length));
+  };
+
+  const handleCollapse = () => {
+    setVisibleCount(INITIAL_VISIBLE);
+  };
+
   return (
     <section className="section-padding section-alt">
       <div className="container mx-auto px-4 text-center">
@@ -112,38 +127,65 @@ const SocialProofSection = () => {
         </motion.div>
 
         <div className="mt-16 grid md:grid-cols-3 gap-6">
-          {testimonials.map((t, i) => (
-            <motion.div
-              key={t.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: (i % 6) * 0.1 }}
-              className="bg-card rounded-2xl p-8 shadow-card text-left"
-            >
-              <div className="flex gap-1 mb-4">
-                {[...Array(t.rating)].map((_, j) => (
-                  <Star key={j} className="h-4 w-4 fill-warning text-warning" />
-                ))}
-                {[...Array(5 - t.rating)].map((_, j) => (
-                  <Star key={`e-${j}`} className="h-4 w-4 text-muted" />
-                ))}
-              </div>
-              <p className="text-foreground italic mb-6">"{t.message}"</p>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <UtensilsCrossed className="h-5 w-5 text-primary" />
-                  </div>
-                  <span className="font-heading font-semibold text-sm text-foreground">{t.author_name}</span>
+          <AnimatePresence mode="popLayout">
+            {visibleTestimonials.map((t, i) => (
+              <motion.div
+                key={t.id}
+                initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ delay: (i % 6) * 0.05 }}
+                layout
+                className="bg-card rounded-2xl p-8 shadow-card text-left"
+              >
+                <div className="flex gap-1 mb-4">
+                  {[...Array(t.rating)].map((_, j) => (
+                    <Star key={j} className="h-4 w-4 fill-warning text-warning" />
+                  ))}
+                  {[...Array(5 - t.rating)].map((_, j) => (
+                    <Star key={`e-${j}`} className="h-4 w-4 text-muted" />
+                  ))}
                 </div>
-                <span className="text-[10px] text-muted-foreground">
-                  {new Date(t.created_at).toLocaleDateString("pt-BR")}
-                </span>
-              </div>
-            </motion.div>
-          ))}
+                <p className="text-foreground italic mb-6 line-clamp-4">"{t.message}"</p>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <UtensilsCrossed className="h-5 w-5 text-primary" />
+                    </div>
+                    <span className="font-heading font-semibold text-sm text-foreground">{t.author_name}</span>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(t.created_at).toLocaleDateString("pt-BR")}
+                  </span>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
+
+        {/* Show more / collapse controls */}
+        {testimonials.length > INITIAL_VISIBLE && (
+          <div className="mt-8 flex items-center justify-center gap-3">
+            {hasMore && (
+              <button
+                onClick={handleShowMore}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary/10 text-primary font-semibold text-sm hover:bg-primary/20 transition-colors"
+              >
+                <ChevronDown className="h-4 w-4" />
+                Ver mais ({testimonials.length - visibleCount} restantes)
+              </button>
+            )}
+            {isExpanded && (
+              <button
+                onClick={handleCollapse}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold text-sm hover:bg-muted/80 transition-colors"
+              >
+                <ChevronUp className="h-4 w-4" />
+                Recolher
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
