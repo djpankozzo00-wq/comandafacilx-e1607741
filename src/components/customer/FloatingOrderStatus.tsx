@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Clock, Truck, CheckCircle, X, Wallet, ChefHat } from "lucide-react";
+import { Clock, PersonStanding, CheckCircle, X, Wallet, ChefHat } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface FloatingOrderStatusProps {
@@ -33,7 +33,7 @@ const statusConfig: Record<OrderStatus, {
     steps: 1,
   },
   a_caminho: {
-    icon: Truck,
+    icon: PersonStanding,
     label: "Pedido a caminho!",
     sublabel: "Seu pedido está sendo levado até você.",
     bg: "bg-blue-50",
