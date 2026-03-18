@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { differenceInCalendarDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRealtimeTables, useRealtimeOrders, useMenuItems, type MenuItem, isEstablishmentActive, type Establishment } from "@/hooks/useRestaurant";
@@ -308,7 +309,9 @@ const Dashboard = () => {
     return () => clearInterval(interval);
   }, [estId]);
 
-  const daysLeft = estData ? Math.max(0, Math.ceil((new Date(estData.paid_until).getTime() - now) / (1000 * 60 * 60 * 24))) : 0;
+  const daysLeft = estData
+    ? Math.max(0, differenceInCalendarDays(new Date(estData.paid_until), new Date(now)))
+    : 0;
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
   const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
