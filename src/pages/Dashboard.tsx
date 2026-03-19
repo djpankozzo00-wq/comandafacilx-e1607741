@@ -362,11 +362,12 @@ const Dashboard = () => {
   const getCountdown = () => {
     if (!estData) return "";
     const diff = new Date(estData.paid_until).getTime() - now;
-    if (diff <= 0) return "00:00:00";
+    if (diff <= 0) return "0d 00h 00m 00s";
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
     const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
     const m = Math.floor((diff / (1000 * 60)) % 60);
     const s = Math.floor((diff / 1000) % 60);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    return `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
   };
   const countdown = getCountdown();
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
