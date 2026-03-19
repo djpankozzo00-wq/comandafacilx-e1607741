@@ -282,6 +282,40 @@ const Dashboard = () => {
     toast.success("Item removido.");
   };
 
+  const openEditItem = (item: MenuItem) => {
+    setEditingItem(item);
+    setEditName(item.name);
+    setEditPrice(item.price.toString());
+    setEditCategory(item.category);
+    setEditImage(null);
+  };
+
+  const handleEditMenuItem = async () => {
+    if (!editingItem || !editName.trim() || !editPrice) return;
+    const price = parseFloat(editPrice);
+    if (isNaN(price) || price <= 0) { toast.error("Preço inválido."); return; }
+    setEditSaving(true);
+
+    let image_url = editingItem.image_url;
+    if (editImage) {
+      const ext = editImage.name.split('.').pop();
+      const path = `${estId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("menu-images").upload(path, editImage);
+      if (error) { toast.error("Erro ao enviar imagem."); setEditSaving(false); return; }
+      const { data: urlData } = supabase.storage.from("menu-images").getPublicUrl(path);
+      image_url = urlData.publicUrl;
+    }
+
+    await supabase.from("menu_items").update({
+      name: editName.trim(), price, category: editCategory.trim() || "Geral", image_url,
+    }).eq("id", editingItem.id);
+
+    setEditingItem(null);
+    setEditSaving(false);
+    refetchMenu();
+    toast.success("✅ Item atualizado!");
+  };
+
   const handleToggleAvailability = async (item: MenuItem) => {
     await supabase.from("menu_items").update({ available: !item.available }).eq("id", item.id);
     refetchMenu();
