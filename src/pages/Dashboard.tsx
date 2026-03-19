@@ -362,11 +362,12 @@ const Dashboard = () => {
   const getCountdown = () => {
     if (!estData) return "";
     const diff = new Date(estData.paid_until).getTime() - now;
-    if (diff <= 0) return "00:00:00";
+    if (diff <= 0) return "0d 00h 00m 00s";
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
     const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
     const m = Math.floor((diff / (1000 * 60)) % 60);
     const s = Math.floor((diff / 1000) % 60);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    return `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
   };
   const countdown = getCountdown();
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
@@ -446,7 +447,6 @@ const Dashboard = () => {
                 <p className="font-heading font-bold text-foreground text-sm leading-tight">{estData.name}</p>
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  {daysLeft === 0 ? "Expira hoje!" : `${daysLeft}d`}
                   <span className="font-mono text-[10px] tabular-nums">{countdown}</span>
                 </p>
               </div>
@@ -510,7 +510,7 @@ const Dashboard = () => {
           <div>
             <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-              <Clock className="h-3 w-3" /> {daysLeft}d <span className="font-mono tabular-nums">{countdown}</span>
+              <Clock className="h-3 w-3" /> <span className="font-mono tabular-nums">{countdown}</span>
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={copyLink} className="gap-1">
