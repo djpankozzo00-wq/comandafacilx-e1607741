@@ -446,7 +446,8 @@ const Dashboard = () => {
                 <p className="font-heading font-bold text-foreground text-sm leading-tight">{estData.name}</p>
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  {daysLeft === 0 ? "Expira hoje!" : `${daysLeft} dias restantes`}
+                  {daysLeft === 0 ? "Expira hoje!" : `${daysLeft}d`}
+                  <span className="font-mono text-[10px] tabular-nums">{countdown}</span>
                 </p>
               </div>
             </div>
