@@ -1062,6 +1062,55 @@ const Dashboard = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Menu Item Dialog */}
+      <Dialog open={!!editingItem} onOpenChange={(open) => { if (!open) setEditingItem(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Editar Item</DialogTitle>
+            <DialogDescription>Altere nome, preço, categoria ou foto do item.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Nome *</Label>
+              <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Preço (R$) *</Label>
+              <Input type="number" step="0.01" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Categoria</Label>
+              <Input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Nova foto (opcional)</Label>
+              <div className="flex items-center gap-3 mt-1">
+                {editingItem?.image_url && !editImage && (
+                  <img src={editingItem.image_url} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                )}
+                {editImage && (
+                  <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <ImagePlus className="h-5 w-5 text-primary" />
+                  </div>
+                )}
+                <label className="flex-1 flex items-center gap-2 cursor-pointer border border-border rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors">
+                  <ImagePlus className="h-4 w-4 text-primary flex-shrink-0" />
+                  <span className="truncate">{editImage ? editImage.name : "Trocar foto"}</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setEditImage(e.target.files?.[0] || null)} />
+                </label>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="mt-4 gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setEditingItem(null)}>Cancelar</Button>
+            <Button variant="cta" className="flex-1" onClick={handleEditMenuItem} disabled={editSaving}>
+              {editSaving ? <RefreshCw className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
