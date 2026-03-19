@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useEstablishments, type Establishment, isEstablishmentActive } from "@/hooks/useRestaurant";
@@ -11,10 +11,259 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Shield, ArrowLeft, Power, PowerOff, Clock, DollarSign, Search, Copy, CalendarPlus,
-  Plus, MinusCircle, Users, RefreshCw, TrendingUp, Activity, CheckCircle2, XCircle, MessageSquarePlus, Trash2,
+  Plus, MinusCircle, Users, RefreshCw, TrendingUp, Activity, CheckCircle2, XCircle,
+  MessageSquarePlus, Trash2, Eye, Key, Calendar, Hash, UtensilsCrossed,
+  ShoppingBag, Table2, Wifi, WifiOff, ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
+
+const SUPER_ADMIN_PASSWORD = "031";
+
+function useCountdown(paidUntil: string | undefined) {
+  const [tick, setTick] = useState(Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  if (!paidUntil) return { daysLeft: 0, countdown: "—", expired: true };
+  const diff = new Date(paidUntil).getTime() - tick;
+  const expired = diff <= 0;
+  const d = Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
+  const h = Math.max(0, Math.floor((diff / (1000 * 60 * 60)) % 24));
+  const m = Math.max(0, Math.floor((diff / (1000 * 60)) % 60));
+  const s = Math.max(0, Math.floor((diff / 1000) % 60));
+  const countdown = expired ? "0d 00h 00m 00s"
+    : `${d}d ${String(h).padStart(2, "0")}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+  return { daysLeft: d, countdown, expired };
+}
+
+interface EstablishmentDetailDialogProps {
+  estId: string | null;
+  onClose: () => void;
+}
+
+function EstablishmentDetailDialog({ estId, onClose }: EstablishmentDetailDialogProps) {
+  const [est, setEst] = useState<Establishment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [tablesCount, setTablesCount] = useState(0);
+  const [menuCount, setMenuCount] = useState(0);
+  const [activeOrdersCount, setActiveOrdersCount] = useState(0);
+  const [closedOrdersCount, setClosedOrdersCount] = useState(0);
+  const [sessionCount, setSessionCount] = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const { daysLeft, countdown, expired } = useCountdown(est?.paid_until);
+
+  const fetchAll = async (id: string) => {
+    const [estRes, tablesRes, menuRes, ordersRes, sessRes] = await Promise.all([
+      supabase.from("establishments").select("*").eq("id", id).single(),
+      supabase.from("restaurant_tables").select("id", { count: "exact", head: true }).eq("establishment_id", id),
+      supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("establishment_id", id),
+      supabase.from("orders").select("id,status").eq("establishment_id", id),
+      supabase.from("active_sessions")
+        .select("id", { count: "exact", head: true })
+        .eq("establishment_id", id)
+        .gte("last_seen_at", new Date(Date.now() - 30000).toISOString()),
+    ]);
+    if (estRes.data) setEst(estRes.data as Establishment);
+    setTablesCount(tablesRes.count || 0);
+    setMenuCount(menuRes.count || 0);
+    const orders = ordersRes.data || [];
+    setActiveOrdersCount(orders.filter((o) => o.status !== "fechado").length);
+    setClosedOrdersCount(orders.filter((o) => o.status === "fechado").length);
+    setSessionCount(sessRes.count || 0);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (!estId) return;
+    setLoading(true);
+    setShowPassword(false);
+    fetchAll(estId);
+
+    const ch = supabase
+      .channel(`detail-est-${estId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "establishments", filter: `id=eq.${estId}` }, () => fetchAll(estId))
+      .on("postgres_changes", { event: "*", schema: "public", table: "restaurant_tables", filter: `establishment_id=eq.${estId}` }, () => fetchAll(estId))
+      .on("postgres_changes", { event: "*", schema: "public", table: "menu_items", filter: `establishment_id=eq.${estId}` }, () => fetchAll(estId))
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `establishment_id=eq.${estId}` }, () => fetchAll(estId))
+      .subscribe();
+
+    const sessionInterval = setInterval(() => estId && fetchAll(estId), 5000);
+
+    return () => {
+      supabase.removeChannel(ch);
+      clearInterval(sessionInterval);
+    };
+  }, [estId]);
+
+  const copyToClipboard = (text: string, label: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copiado!`);
+  };
+
+  const isActive = est ? isEstablishmentActive(est) : false;
+
+  if (!estId) return null;
+
+  return (
+    <Dialog open={!!estId} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${isActive ? "bg-emerald-500 animate-pulse" : "bg-destructive"}`} />
+            <DialogTitle className="font-heading text-lg truncate">
+              {loading ? "Carregando..." : est?.name}
+            </DialogTitle>
+            {!loading && (
+              <Badge
+                variant={isActive ? "default" : "destructive"}
+                className={`text-[10px] flex-shrink-0 ${isActive ? "bg-emerald-100 text-emerald-700 border-emerald-300 hover:bg-emerald-100" : ""}`}
+              >
+                {isActive ? "ATIVO" : "INATIVO"}
+              </Badge>
+            )}
+          </div>
+          <DialogDescription className="text-xs">Detalhes em tempo real do estabelecimento</DialogDescription>
+        </DialogHeader>
+
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : est ? (
+          <div className="space-y-4 mt-2">
+            {/* Countdown banner */}
+            <div className={`rounded-xl p-4 text-center border-2 ${expired ? "border-destructive/40 bg-destructive/10" : daysLeft <= 3 ? "border-amber-300 bg-amber-50" : "border-emerald-300 bg-emerald-50"}`}>
+              <p className={`text-xs font-medium mb-1 ${expired ? "text-destructive" : daysLeft <= 3 ? "text-amber-700" : "text-emerald-700"}`}>
+                {expired ? "Plano Expirado" : "Tempo Restante"}
+              </p>
+              <p className={`font-mono text-2xl font-bold tabular-nums ${expired ? "text-destructive" : daysLeft <= 3 ? "text-amber-700" : "text-emerald-700"}`}>
+                {countdown}
+              </p>
+              <p className={`text-xs mt-1 ${expired ? "text-destructive/70" : "text-muted-foreground"}`}>
+                {expired ? "Acesso bloqueado" : `${daysLeft} dia${daysLeft !== 1 ? "s" : ""} restante${daysLeft !== 1 ? "s" : ""}`}
+              </p>
+            </div>
+
+            {/* Info grid */}
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { icon: Table2, label: "Mesas", value: tablesCount, color: "text-blue-600", bg: "bg-blue-50 border-blue-200" },
+                { icon: UtensilsCrossed, label: "Itens no Cardápio", value: menuCount, color: "text-violet-600", bg: "bg-violet-50 border-violet-200" },
+                { icon: ShoppingBag, label: "Pedidos Ativos", value: activeOrdersCount, color: "text-amber-600", bg: "bg-amber-50 border-amber-200" },
+                { icon: CheckCircle2, label: "Pedidos Fechados", value: closedOrdersCount, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200" },
+              ].map(({ icon: Icon, label, value, color, bg }) => (
+                <div key={label} className={`rounded-xl border p-3 ${bg} text-center`}>
+                  <Icon className={`h-4 w-4 ${color} mx-auto mb-1`} />
+                  <p className={`text-xl font-heading font-bold ${color}`}>{value}</p>
+                  <p className="text-[11px] text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Online sessions */}
+            <div className={`rounded-xl border p-3 flex items-center gap-3 ${sessionCount > 0 ? "bg-emerald-50 border-emerald-200" : "bg-muted/40 border-border"}`}>
+              {sessionCount > 0 ? (
+                <Wifi className="h-5 w-5 text-emerald-600 flex-shrink-0" />
+              ) : (
+                <WifiOff className="h-5 w-5 text-muted-foreground flex-shrink-0" />
+              )}
+              <div className="flex-1">
+                <p className={`font-semibold text-sm ${sessionCount > 0 ? "text-emerald-700" : "text-muted-foreground"}`}>
+                  {sessionCount > 0 ? `${sessionCount} usuário${sessionCount !== 1 ? "s" : ""} online agora` : "Nenhum usuário online"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">Atualizado a cada 5 segundos</p>
+              </div>
+              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${sessionCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/30"}`} />
+            </div>
+
+            {/* Details */}
+            <div className="rounded-xl border border-border bg-card divide-y divide-border text-sm">
+              {/* ID */}
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Hash className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">ID</p>
+                  <p className="font-mono text-xs text-foreground truncate">{est.id}</p>
+                </div>
+                <button onClick={() => copyToClipboard(est.id, "ID")} className="p-1.5 hover:bg-muted rounded-md transition-colors flex-shrink-0">
+                  <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </div>
+
+              {/* Password */}
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Key className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Senha</p>
+                  <p className="font-mono text-sm text-foreground">
+                    {showPassword ? est.password : "•".repeat(Math.min(est.password.length, 12))}
+                  </p>
+                </div>
+                <div className="flex gap-1 flex-shrink-0">
+                  <button onClick={() => setShowPassword(!showPassword)} className="p-1.5 hover:bg-muted rounded-md transition-colors">
+                    <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                  </button>
+                  <button onClick={() => copyToClipboard(est.password, "Senha")} className="p-1.5 hover:bg-muted rounded-md transition-colors">
+                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Expiration */}
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Vencimento</p>
+                  <p className="text-sm text-foreground font-medium">
+                    {new Date(est.paid_until).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {new Date(est.paid_until).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+                <button onClick={() => copyToClipboard(new Date(est.paid_until).toLocaleDateString("pt-BR"), "Data de vencimento")} className="p-1.5 hover:bg-muted rounded-md transition-colors flex-shrink-0">
+                  <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </div>
+
+              {/* Created at */}
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Calendar className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Criado em</p>
+                  <p className="text-sm text-foreground">
+                    {new Date(est.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
+                  </p>
+                </div>
+              </div>
+
+              {/* Status */}
+              <div className="flex items-center gap-3 px-4 py-3">
+                <Activity className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="text-xs text-muted-foreground">Status do plano</p>
+                  <p className={`text-sm font-semibold ${isActive ? "text-emerald-600" : "text-destructive"}`}>
+                    {isActive ? "Ativo e dentro do prazo" : est.active ? "Ativo mas prazo expirado" : "Desativado manualmente"}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-center text-muted-foreground py-8">Estabelecimento não encontrado.</p>
+        )}
+
+        <DialogFooter className="mt-2">
+          <Button variant="outline" className="w-full" onClick={onClose}>Fechar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 const SuperAdminPage = () => {
   const navigate = useNavigate();
@@ -29,6 +278,7 @@ const SuperAdminPage = () => {
   const [cleanupDialogOpen, setCleanupDialogOpen] = useState(false);
   const [cleanupDays, setCleanupDays] = useState("7");
   const [cleaningUp, setCleaningUp] = useState(false);
+  const [detailEstId, setDetailEstId] = useState<string | null>(null);
 
   const FAKE_NAMES = [
     "Restaurante Sabor & Arte", "Cantina Bella Massa", "Churrascaria Fogo Nobre",
@@ -64,7 +314,6 @@ const SuperAdminPage = () => {
     toast.success("Depoimento fake inserido com sucesso!");
   };
 
-  // Track this super admin session as online
   useEffect(() => {
     const sessionKey = sessionStorage.getItem("super_admin_session_key") || crypto.randomUUID();
     sessionStorage.setItem("super_admin_session_key", sessionKey);
@@ -152,7 +401,6 @@ const SuperAdminPage = () => {
     if (!days || days < 1) { toast.error("Informe dias válidos."); return; }
     setCleaningUp(true);
     const cutoffDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-    // Find inactive establishments expired for more than X days
     const toDelete = establishments.filter(
       (e) => !isEstablishmentActive(e) && new Date(e.paid_until).toISOString() < cutoffDate
     );
@@ -162,7 +410,6 @@ const SuperAdminPage = () => {
       return;
     }
     const ids = toDelete.map((e) => e.id);
-    // Delete related data first, then establishment
     await supabase.from("active_sessions").delete().in("establishment_id", ids);
     await supabase.from("order_items").delete().in("order_id",
       (await supabase.from("orders").select("id").in("establishment_id", ids)).data?.map((o) => o.id) || []
@@ -189,7 +436,6 @@ const SuperAdminPage = () => {
     return true;
   });
 
-  // Sort: inactive first, then by days remaining
   const filtered = [...baseFiltered].sort((a, b) => {
     const aActive = isEstablishmentActive(a);
     const bActive = isEstablishmentActive(b);
@@ -210,7 +456,6 @@ const SuperAdminPage = () => {
 
   return (
     <div className="min-h-screen bg-secondary">
-      {/* Header */}
       <header className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
         <div className="container mx-auto flex items-center justify-between h-14 px-4">
           <div className="flex items-center gap-3">
@@ -340,16 +585,21 @@ const SuperAdminPage = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.97 }}
                   transition={{ delay: idx * 0.04 }}
-                  className={`bg-card rounded-xl p-4 border shadow-sm transition-all ${
+                  className={`bg-card rounded-xl border shadow-sm transition-all ${
                     !active ? "border-destructive/30 opacity-80" :
                     urgent ? "border-amber-300" :
                     "border-border"
                   }`}
                 >
-                  <div className="flex items-start gap-3">
-                    {/* Status indicator */}
+                  {/* Clickable detail row */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setDetailEstId(est.id)}
+                    onKeyDown={(e) => e.key === "Enter" && setDetailEstId(est.id)}
+                    className="w-full flex items-center gap-3 px-4 pt-4 pb-2 text-left hover:bg-muted/30 transition-colors rounded-t-xl group cursor-pointer"
+                  >
                     <div className={`w-2 h-full min-h-[40px] rounded-full flex-shrink-0 ${active ? "bg-emerald-500" : "bg-destructive"}`} />
-
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-heading font-semibold text-foreground truncate">{est.name}</h3>
@@ -360,15 +610,13 @@ const SuperAdminPage = () => {
                           <Badge className="text-[10px] px-1.5 py-0.5 bg-amber-100 text-amber-700 border-amber-300">URGENTE</Badge>
                         )}
                       </div>
-
                       <button
-                        onClick={() => copyId(est.id)}
+                        onClick={(e) => { e.stopPropagation(); copyId(est.id); }}
                         className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mt-0.5 transition-colors"
                       >
                         <Copy className="h-3 w-3" />
                         <span className="font-mono">{est.id.slice(0, 14)}...</span>
                       </button>
-
                       <div className="flex flex-wrap items-center gap-3 mt-2">
                         <span className={`flex items-center gap-1 text-xs font-medium ${expired ? "text-destructive" : daysLeft <= 5 ? "text-amber-600" : "text-muted-foreground"}`}>
                           <Clock className="h-3 w-3" />
@@ -383,42 +631,46 @@ const SuperAdminPage = () => {
                         </span>
                       </div>
                     </div>
-
-                    {/* Actions */}
-                    <div className="flex flex-col gap-1.5 flex-shrink-0">
-                      <Button
-                        variant={est.active ? "outline" : "default"}
-                        size="sm"
-                        className={`h-7 text-xs px-2.5 ${!est.active ? "bg-emerald-600 hover:bg-emerald-700 text-white border-0" : ""}`}
-                        onClick={() => toggleActive(est)}
-                      >
-                        {est.active ? <PowerOff className="h-3 w-3 mr-1" /> : <Power className="h-3 w-3 mr-1" />}
-                        {est.active ? "Desligar" : "Ligar"}
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="h-7 text-xs px-2.5 bg-primary hover:bg-primary/90 text-white"
-                        onClick={() => quickRenew(est, 15)}
-                      >
-                        <Plus className="h-3 w-3 mr-1" /> +15 dias
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs px-2.5 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => removeDays(est, 1)}
-                      >
-                        <MinusCircle className="h-3 w-3 mr-1" /> -1 dia
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs px-2.5"
-                        onClick={() => { setSelectedEst(est); setRenewDays("15"); setRenewDialogOpen(true); }}
-                      >
-                        <CalendarPlus className="h-3 w-3 mr-1" /> Manual
-                      </Button>
+                    <div className="flex items-center gap-1 text-muted-foreground group-hover:text-foreground transition-colors flex-shrink-0">
+                      <Eye className="h-3.5 w-3.5" />
+                      <ChevronRight className="h-4 w-4" />
                     </div>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="flex flex-wrap gap-1.5 px-4 pb-4 pt-1">
+                    <Button
+                      variant={est.active ? "outline" : "default"}
+                      size="sm"
+                      className={`h-7 text-xs px-2.5 ${!est.active ? "bg-emerald-600 hover:bg-emerald-700 text-white border-0" : ""}`}
+                      onClick={() => toggleActive(est)}
+                    >
+                      {est.active ? <PowerOff className="h-3 w-3 mr-1" /> : <Power className="h-3 w-3 mr-1" />}
+                      {est.active ? "Desligar" : "Ligar"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="h-7 text-xs px-2.5 bg-primary hover:bg-primary/90 text-white"
+                      onClick={() => quickRenew(est, 15)}
+                    >
+                      <Plus className="h-3 w-3 mr-1" /> +15 dias
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs px-2.5 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => removeDays(est, 1)}
+                    >
+                      <MinusCircle className="h-3 w-3 mr-1" /> -1 dia
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs px-2.5"
+                      onClick={() => { setSelectedEst(est); setRenewDays("15"); setRenewDialogOpen(true); }}
+                    >
+                      <CalendarPlus className="h-3 w-3 mr-1" /> Manual
+                    </Button>
                   </div>
                 </motion.div>
               );
@@ -438,6 +690,12 @@ const SuperAdminPage = () => {
           )}
         </div>
       </div>
+
+      {/* Detail Dialog */}
+      <EstablishmentDetailDialog
+        estId={detailEstId}
+        onClose={() => setDetailEstId(null)}
+      />
 
       {/* Renew Dialog */}
       <Dialog open={renewDialogOpen} onOpenChange={setRenewDialogOpen}>
