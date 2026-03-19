@@ -11,6 +11,7 @@ import FinalCTASection from "@/components/landing/FinalCTASection";
 import Footer from "@/components/landing/Footer";
 import SetupDialog from "@/components/landing/SetupDialog";
 import AdminAccessDialog from "@/components/landing/AdminAccessDialog";
+import ShowcaseSection from "@/components/landing/ShowcaseSection";
 
 const Index = () => {
   const [setupOpen, setSetupOpen] = useState(false);
@@ -44,6 +45,7 @@ const Index = () => {
       <StickyHeader onCtaClick={openSetup} />
       <HeroSection onCtaClick={openSetup} />
       <BenefitsSection />
+      <ShowcaseSection />
       <HowItWorksSection />
       <DevicesSection />
       <ResultsSection />
