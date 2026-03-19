@@ -358,6 +358,17 @@ const Dashboard = () => {
   const daysLeft = estData
     ? Math.max(0, differenceInCalendarDays(new Date(estData.paid_until), new Date(now)))
     : 0;
+
+  const getCountdown = () => {
+    if (!estData) return "";
+    const diff = new Date(estData.paid_until).getTime() - now;
+    if (diff <= 0) return "00:00:00";
+    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const m = Math.floor((diff / (1000 * 60)) % 60);
+    const s = Math.floor((diff / 1000) % 60);
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+  const countdown = getCountdown();
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
   const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
