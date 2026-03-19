@@ -510,7 +510,7 @@ const Dashboard = () => {
           <div>
             <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-              <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+              <Clock className="h-3 w-3" /> {daysLeft}d <span className="font-mono tabular-nums">{countdown}</span>
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={copyLink} className="gap-1">
