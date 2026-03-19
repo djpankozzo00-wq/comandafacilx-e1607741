@@ -155,250 +155,176 @@ function EstablishmentDetailDialog({ estId, onClose, onRefreshList }: Establishm
 
   if (!estId) return null;
 
+  const colorClass = expired ? "text-destructive" : daysLeft <= 3 ? "text-amber-600" : "text-emerald-600";
+  const bgClass = expired ? "border-destructive/30 bg-destructive/8" : daysLeft <= 3 ? "border-amber-300 bg-amber-50" : "border-emerald-300 bg-emerald-50";
+
   return (
     <Dialog open={!!estId} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto p-0">
-        {/* Header */}
-        <div className={`px-6 pt-6 pb-4 border-b border-border ${isActive ? "bg-emerald-50/60" : "bg-destructive/5"}`}>
-          <div className="flex items-center gap-3">
-            <div className={`w-3 h-3 rounded-full flex-shrink-0 ${isActive ? "bg-emerald-500 animate-pulse" : "bg-destructive"}`} />
-            <DialogTitle className="font-heading text-xl truncate flex-1">
-              {loading ? "Carregando..." : est?.name}
-            </DialogTitle>
-            {!loading && (
-              <Badge
-                className={`text-[11px] font-bold flex-shrink-0 ${isActive ? "bg-emerald-100 text-emerald-700 border border-emerald-300" : "bg-destructive/10 text-destructive border border-destructive/30"}`}
-              >
-                {isActive ? "● ATIVO" : "○ INATIVO"}
-              </Badge>
-            )}
-          </div>
-          <DialogDescription className="text-xs mt-1 flex items-center gap-1.5">
-            <Zap className="h-3 w-3 text-primary" />
-            Dados em tempo real — atualiza a cada 5 segundos
-          </DialogDescription>
+      <DialogContent className="w-full max-w-md max-h-[90vh] overflow-y-auto p-0 gap-0">
+
+        {/* Header strip */}
+        <div className={`flex items-center gap-2.5 px-4 pt-5 pb-3 border-b border-border ${isActive ? "bg-emerald-50/50" : "bg-destructive/5"}`}>
+          <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${isActive ? "bg-emerald-500 animate-pulse" : "bg-destructive"}`} />
+          <DialogTitle className="font-heading text-base font-bold truncate flex-1 leading-tight">
+            {loading ? "Carregando..." : est?.name}
+          </DialogTitle>
+          {!loading && (
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${isActive ? "bg-emerald-100 text-emerald-700 border-emerald-300" : "bg-destructive/10 text-destructive border-destructive/30"}`}>
+              {isActive ? "ATIVO" : "INATIVO"}
+            </span>
+          )}
         </div>
+        <DialogDescription className="sr-only">Detalhes do estabelecimento em tempo real</DialogDescription>
 
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <div className="flex flex-col items-center gap-3">
-              <RefreshCw className="h-7 w-7 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Carregando dados...</p>
-            </div>
+          <div className="flex flex-col items-center justify-center py-14 gap-3">
+            <RefreshCw className="h-6 w-6 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">Carregando...</p>
           </div>
         ) : est ? (
-          <div className="px-6 py-4 space-y-4">
+          <div className="px-4 py-3 space-y-3">
 
-            {/* Live countdown */}
-            <div className={`rounded-2xl p-5 text-center border-2 ${
-              expired ? "border-destructive/40 bg-destructive/10" :
-              daysLeft <= 3 ? "border-amber-300 bg-amber-50" :
-              "border-emerald-300 bg-emerald-50"
-            }`}>
-              <p className={`text-xs font-semibold uppercase tracking-wider mb-2 ${expired ? "text-destructive" : daysLeft <= 3 ? "text-amber-700" : "text-emerald-700"}`}>
-                {expired ? "Plano Expirado" : "Tempo Restante do Plano"}
-              </p>
-              <p className={`font-mono text-3xl font-bold tabular-nums tracking-tight ${expired ? "text-destructive" : daysLeft <= 3 ? "text-amber-700" : "text-emerald-700"}`}>
-                {countdown}
-              </p>
-              <div className="flex items-center justify-center gap-2 mt-2">
-                <Clock className={`h-3.5 w-3.5 ${expired ? "text-destructive/60" : "text-muted-foreground"}`} />
-                <p className={`text-sm font-medium ${expired ? "text-destructive/80" : "text-muted-foreground"}`}>
-                  {expired ? "Acesso bloqueado" : `${daysLeft} dia${daysLeft !== 1 ? "s" : ""} restante${daysLeft !== 1 ? "s" : ""}`}
-                </p>
+            {/* Countdown + expiry */}
+            <div className={`rounded-xl border-2 px-4 py-3 ${bgClass}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className={`text-[11px] font-semibold uppercase tracking-wide ${colorClass}`}>
+                    {expired ? "Plano Expirado" : `${daysLeft} dia${daysLeft !== 1 ? "s" : ""} restante${daysLeft !== 1 ? "s" : ""}`}
+                  </p>
+                  <p className={`font-mono text-2xl font-bold tabular-nums leading-tight ${colorClass}`}>{countdown}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-muted-foreground">Vence em</p>
+                  <p className={`text-xs font-semibold ${colorClass}`}>
+                    {new Date(est.paid_until).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {new Date(est.paid_until).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Vence em: {new Date(est.paid_until).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })} às {new Date(est.paid_until).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-              </p>
             </div>
 
-            {/* Users online */}
-            <div className={`rounded-xl border p-4 flex items-center gap-3 ${sessionCount > 0 ? "bg-emerald-50 border-emerald-200" : "bg-muted/30 border-border"}`}>
-              {sessionCount > 0
-                ? <Wifi className="h-5 w-5 text-emerald-600 flex-shrink-0" />
-                : <WifiOff className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-              }
-              <div className="flex-1">
-                <p className={`font-semibold text-sm ${sessionCount > 0 ? "text-emerald-700" : "text-muted-foreground"}`}>
-                  {sessionCount > 0 ? `${sessionCount} usuário${sessionCount !== 1 ? "s" : ""} online agora` : "Nenhum usuário online"}
-                </p>
-                <p className="text-[11px] text-muted-foreground">Sessões ativas nos últimos 30 segundos</p>
-              </div>
-              {sessionCount > 0 && (
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-              )}
-            </div>
-
-            {/* Stats grid */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* Stats row — 4 chips */}
+            <div className="grid grid-cols-4 gap-1.5">
               {[
-                { icon: Table2, label: "Mesas", value: tablesCount, color: "text-blue-600", bg: "bg-blue-50 border-blue-200" },
-                { icon: UtensilsCrossed, label: "Cardápio", value: menuCount, color: "text-violet-600", bg: "bg-violet-50 border-violet-200" },
-                { icon: ShoppingBag, label: "Pedidos Ativos", value: activeOrdersCount, color: "text-amber-600", bg: "bg-amber-50 border-amber-200" },
-                { icon: CheckCircle2, label: "Pedidos Fechados", value: closedOrdersCount, color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200" },
+                { icon: Table2, label: "Mesas", value: tablesCount, color: "text-blue-600", bg: "bg-blue-50" },
+                { icon: UtensilsCrossed, label: "Itens", value: menuCount, color: "text-violet-600", bg: "bg-violet-50" },
+                { icon: ShoppingBag, label: "Ativos", value: activeOrdersCount, color: "text-amber-600", bg: "bg-amber-50" },
+                { icon: CheckCircle2, label: "Fechados", value: closedOrdersCount, color: "text-emerald-600", bg: "bg-emerald-50" },
               ].map(({ icon: Icon, label, value, color, bg }) => (
-                <div key={label} className={`rounded-xl border p-3 ${bg} text-center`}>
-                  <Icon className={`h-4 w-4 ${color} mx-auto mb-1`} />
-                  <p className={`text-2xl font-heading font-bold tabular-nums ${color}`}>{value}</p>
-                  <p className="text-[11px] text-muted-foreground">{label}</p>
+                <div key={label} className={`${bg} rounded-lg py-2 px-1 text-center border border-border/50`}>
+                  <Icon className={`h-3.5 w-3.5 ${color} mx-auto mb-0.5`} />
+                  <p className={`text-lg font-bold tabular-nums leading-none ${color}`}>{value}</p>
+                  <p className="text-[9px] text-muted-foreground mt-0.5 leading-tight">{label}</p>
                 </div>
               ))}
             </div>
 
-            {/* Info rows */}
-            <div className="rounded-xl border border-border bg-card divide-y divide-border text-sm overflow-hidden">
+            {/* Online users */}
+            <div className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 ${sessionCount > 0 ? "bg-emerald-50 border-emerald-200" : "bg-muted/30 border-border"}`}>
+              {sessionCount > 0
+                ? <Wifi className="h-4 w-4 text-emerald-600 flex-shrink-0" />
+                : <WifiOff className="h-4 w-4 text-muted-foreground flex-shrink-0" />}
+              <p className={`text-sm font-medium flex-1 ${sessionCount > 0 ? "text-emerald-700" : "text-muted-foreground"}`}>
+                {sessionCount > 0 ? `${sessionCount} usuário${sessionCount !== 1 ? "s" : ""} online agora` : "Nenhum usuário online"}
+              </p>
+              {sessionCount > 0 && <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />}
+            </div>
+
+            {/* Info table */}
+            <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
               {/* ID */}
-              <div className="flex items-center gap-3 px-4 py-3">
-                <Hash className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">ID</p>
-                  <p className="font-mono text-xs text-foreground break-all">{est.id}</p>
-                </div>
-                <button onClick={() => copy(est.id, "ID")} className="p-1.5 hover:bg-muted rounded-md transition-colors flex-shrink-0">
-                  <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <Hash className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                <span className="text-xs text-muted-foreground w-14 flex-shrink-0">ID</span>
+                <span className="font-mono text-[11px] text-foreground flex-1 truncate">{est.id}</span>
+                <button onClick={() => copy(est.id, "ID")} className="p-1 hover:bg-muted rounded transition-colors flex-shrink-0">
+                  <Copy className="h-3 w-3 text-muted-foreground" />
                 </button>
               </div>
 
-              {/* Password */}
-              <div className="flex items-center gap-3 px-4 py-3">
-                <Key className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Senha de Acesso</p>
-                  <p className="font-mono text-sm text-foreground">
-                    {showPassword ? est.password : "•".repeat(Math.min(est.password.length, 14))}
-                  </p>
-                </div>
-                <div className="flex gap-1 flex-shrink-0">
-                  <button onClick={() => setShowPassword(!showPassword)} className="p-1.5 hover:bg-muted rounded-md transition-colors">
-                    {showPassword ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> : <Eye className="h-3.5 w-3.5 text-muted-foreground" />}
-                  </button>
-                  <button onClick={() => copy(est.password, "Senha")} className="p-1.5 hover:bg-muted rounded-md transition-colors">
-                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Expiration */}
-              <div className="flex items-center gap-3 px-4 py-3">
-                <Clock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Vencimento</p>
-                  <p className={`text-sm font-semibold ${expired ? "text-destructive" : daysLeft <= 3 ? "text-amber-600" : "text-foreground"}`}>
-                    {new Date(est.paid_until).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {new Date(est.paid_until).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                  </p>
-                </div>
-                <button onClick={() => copy(new Date(est.paid_until).toLocaleDateString("pt-BR"), "Data de vencimento")} className="p-1.5 hover:bg-muted rounded-md transition-colors flex-shrink-0">
-                  <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+              {/* Senha */}
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <Key className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                <span className="text-xs text-muted-foreground w-14 flex-shrink-0">Senha</span>
+                <span className="font-mono text-sm text-foreground flex-1">
+                  {showPassword ? est.password : "•".repeat(Math.min(est.password.length, 12))}
+                </span>
+                <button onClick={() => setShowPassword(!showPassword)} className="p-1 hover:bg-muted rounded transition-colors flex-shrink-0">
+                  {showPassword ? <EyeOff className="h-3 w-3 text-muted-foreground" /> : <Eye className="h-3 w-3 text-muted-foreground" />}
+                </button>
+                <button onClick={() => copy(est.password, "Senha")} className="p-1 hover:bg-muted rounded transition-colors flex-shrink-0">
+                  <Copy className="h-3 w-3 text-muted-foreground" />
                 </button>
               </div>
 
-              {/* Created at */}
-              <div className="flex items-center gap-3 px-4 py-3">
-                <Calendar className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Criado em</p>
-                  <p className="text-sm text-foreground">
-                    {new Date(est.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}
-                  </p>
-                </div>
+              {/* Criado */}
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <Calendar className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                <span className="text-xs text-muted-foreground w-14 flex-shrink-0">Criado</span>
+                <span className="text-xs text-foreground flex-1">
+                  {new Date(est.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}
+                </span>
               </div>
 
               {/* Status */}
-              <div className="flex items-center gap-3 px-4 py-3">
-                <Activity className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1">
-                  <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Status</p>
-                  <p className={`text-sm font-semibold ${isActive ? "text-emerald-600" : "text-destructive"}`}>
-                    {isActive ? "Ativo e dentro do prazo" : est.active ? "Ativo mas prazo expirado" : "Desativado manualmente"}
-                  </p>
-                </div>
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <Activity className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                <span className="text-xs text-muted-foreground w-14 flex-shrink-0">Status</span>
+                <span className={`text-xs font-semibold flex-1 ${isActive ? "text-emerald-600" : "text-destructive"}`}>
+                  {isActive ? "Ativo e no prazo" : est.active ? "Prazo expirado" : "Desativado"}
+                </span>
               </div>
 
-              {/* Customer link */}
-              <div className="flex items-center gap-3 px-4 py-3">
-                <LinkIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">Link do Cliente</p>
-                  <p className="text-xs text-foreground truncate font-mono">{customerLink}</p>
-                </div>
-                <button onClick={() => copy(customerLink, "Link do cliente")} className="p-1.5 hover:bg-muted rounded-md transition-colors flex-shrink-0">
-                  <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+              {/* Link cliente */}
+              <div className="flex items-center gap-2 px-3 py-2.5">
+                <LinkIcon className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                <span className="text-xs text-muted-foreground w-14 flex-shrink-0">Link</span>
+                <span className="text-[11px] text-foreground flex-1 truncate font-mono">/cliente?est={est.id.slice(0, 8)}…</span>
+                <button onClick={() => copy(customerLink, "Link do cliente")} className="p-1 hover:bg-muted rounded transition-colors flex-shrink-0">
+                  <Copy className="h-3 w-3 text-muted-foreground" />
                 </button>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="space-y-2">
-              <p className="text-[10px] uppercase font-semibold text-muted-foreground tracking-wider px-0.5">Ações Rápidas</p>
-
-              {/* Toggle active */}
+            <div className="space-y-2 pt-0.5">
+              {/* Toggle */}
               <Button
-                className={`w-full h-10 gap-2 ${est.active ? "border-destructive/40 text-destructive hover:bg-destructive/10" : "bg-emerald-600 hover:bg-emerald-700 text-white border-0"}`}
+                className={`w-full h-10 gap-2 text-sm ${est.active ? "border-destructive/40 text-destructive hover:bg-destructive/10" : "bg-emerald-600 hover:bg-emerald-700 text-white border-0"}`}
                 variant={est.active ? "outline" : "default"}
                 onClick={handleToggleActive}
                 disabled={saving}
               >
                 {saving ? <RefreshCw className="h-4 w-4 animate-spin" /> : est.active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
-                {est.active ? "Desligar Estabelecimento" : "Ligar Estabelecimento"}
+                {est.active ? "Desligar" : "Ligar"} Estabelecimento
               </Button>
 
-              {/* Quick renew buttons */}
+              {/* Renew quick */}
               <div className="grid grid-cols-3 gap-2">
-                {[15, 30, 45].map((days) => (
-                  <Button
-                    key={days}
-                    size="sm"
-                    className="bg-primary hover:bg-primary/90 text-white h-9 gap-1"
-                    onClick={() => handleQuickRenew(days)}
-                    disabled={saving}
-                  >
-                    <Plus className="h-3.5 w-3.5" /> +{days}d
+                {[15, 30, 45].map((d) => (
+                  <Button key={d} size="sm" className="bg-primary hover:bg-primary/90 text-white h-9 text-xs gap-1" onClick={() => handleQuickRenew(d)} disabled={saving}>
+                    <Plus className="h-3 w-3" />+{d}d
                   </Button>
                 ))}
               </div>
 
-              {/* Remove / manual */}
+              {/* Remove & manual */}
               <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 gap-1 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
-                  onClick={() => handleRemoveDays(1)}
-                  disabled={saving}
-                >
+                <Button variant="outline" size="sm" className="h-9 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30" onClick={() => handleRemoveDays(1)} disabled={saving}>
                   <MinusCircle className="h-3.5 w-3.5" /> -1 dia
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 gap-1"
-                  onClick={() => setShowRenew(!showRenew)}
-                >
+                <Button variant="outline" size="sm" className="h-9 text-xs gap-1" onClick={() => setShowRenew(!showRenew)}>
                   <CalendarPlus className="h-3.5 w-3.5" /> Manual
                 </Button>
               </div>
 
-              {/* Manual renew input */}
               <AnimatePresence>
                 {showRenew && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="flex gap-2 pt-1">
-                      <Input
-                        type="number"
-                        min={1}
-                        value={renewDays}
-                        onChange={(e) => setRenewDays(e.target.value)}
-                        className="h-9 text-center font-bold"
-                        placeholder="Dias"
-                      />
+                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                    <div className="flex gap-2">
+                      <Input type="number" min={1} value={renewDays} onChange={(e) => setRenewDays(e.target.value)} className="h-9 text-center font-bold text-sm" placeholder="Dias" />
                       <Button size="sm" className="h-9 px-4" onClick={handleManualRenew} disabled={saving}>
                         {saving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                       </Button>
@@ -407,13 +333,18 @@ function EstablishmentDetailDialog({ estId, onClose, onRefreshList }: Establishm
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Realtime note */}
+            <p className="text-center text-[10px] text-muted-foreground flex items-center justify-center gap-1 pb-1">
+              <Zap className="h-3 w-3 text-primary" /> Atualiza automaticamente a cada 5 segundos
+            </p>
           </div>
         ) : (
-          <p className="text-center text-muted-foreground py-10">Estabelecimento não encontrado.</p>
+          <p className="text-center text-muted-foreground py-10 text-sm">Estabelecimento não encontrado.</p>
         )}
 
-        <div className="px-6 pb-6">
-          <Button variant="outline" className="w-full" onClick={onClose}>Fechar</Button>
+        <div className="px-4 pb-4">
+          <Button variant="outline" className="w-full h-10" onClick={onClose}>Fechar</Button>
         </div>
       </DialogContent>
     </Dialog>
