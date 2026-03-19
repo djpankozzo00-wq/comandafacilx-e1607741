@@ -265,7 +265,13 @@ const Dashboard = () => {
   };
 
   const handleDeleteMenuItem = async (id: string) => {
-    await supabase.from("menu_items").delete().eq("id", id);
+    // Remove order_items referencing this menu item first
+    await supabase.from("order_items").delete().eq("menu_item_id", id);
+    const { error } = await supabase.from("menu_items").delete().eq("id", id);
+    if (error) {
+      toast.error("Erro ao remover item.");
+      return;
+    }
     refetchMenu();
     toast.success("Item removido.");
   };
