@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Star, UtensilsCrossed, ChevronDown, ChevronUp } from "lucide-react";
+import { Star, UtensilsCrossed, ChevronDown, ChevronUp, Quote } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Testimonial {
@@ -49,6 +49,19 @@ const getRandomInterval = () => {
 const INITIAL_VISIBLE = 6;
 const LOAD_MORE_COUNT = 6;
 
+const getInitials = (name: string) => {
+  return name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+};
+
+const AVATAR_COLORS = [
+  "bg-red-100 text-red-600",
+  "bg-blue-100 text-blue-600",
+  "bg-emerald-100 text-emerald-600",
+  "bg-amber-100 text-amber-600",
+  "bg-violet-100 text-violet-600",
+  "bg-pink-100 text-pink-600",
+];
+
 const SocialProofSection = () => {
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -66,13 +79,7 @@ const SocialProofSection = () => {
     const name = FAKE_NAMES[Math.floor(Math.random() * FAKE_NAMES.length)];
     const message = FAKE_MESSAGES[Math.floor(Math.random() * FAKE_MESSAGES.length)];
     const rating = Math.random() < 0.7 ? 5 : Math.random() < 0.5 ? 4 : 3;
-
-    await supabase.from("testimonials").insert({
-      author_name: name,
-      message,
-      rating,
-    });
-
+    await supabase.from("testimonials").insert({ author_name: name, message, rating });
     scheduleNext();
   };
 
@@ -84,12 +91,10 @@ const SocialProofSection = () => {
   useEffect(() => {
     fetchTestimonials();
     scheduleNext();
-
     const channel = supabase
       .channel("testimonials-rt")
       .on("postgres_changes", { event: "*", schema: "public", table: "testimonials" }, () => fetchTestimonials())
       .subscribe();
-
     return () => {
       supabase.removeChannel(channel);
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -102,74 +107,83 @@ const SocialProofSection = () => {
   const hasMore = visibleCount < testimonials.length;
   const isExpanded = visibleCount > INITIAL_VISIBLE;
 
-  const handleShowMore = () => {
-    setVisibleCount((prev) => Math.min(prev + LOAD_MORE_COUNT, testimonials.length));
-  };
-
-  const handleCollapse = () => {
-    setVisibleCount(INITIAL_VISIBLE);
-  };
-
   return (
-    <section className="section-padding section-alt">
-      <div className="container mx-auto px-4 text-center">
+    <section id="depoimentos" className="section-padding section-alt">
+      <div className="container mx-auto px-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
+          className="text-center mb-16"
         >
-          <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
-            Restaurantes que confiam na nossa <span className="text-primary">tecnologia</span>
+          <span className="inline-block bg-primary/10 text-primary text-xs font-bold px-4 py-1.5 rounded-full mb-4 tracking-wider uppercase">
+            Depoimentos
+          </span>
+          <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground mt-2 tracking-tight">
+            Restaurantes que confiam na nossa{" "}
+            <span className="text-primary">tecnologia</span>
           </h2>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground mt-3 text-sm">
             {testimonials.length} depoimento{testimonials.length !== 1 ? "s" : ""} de quem já usa
           </p>
         </motion.div>
 
-        <div className="mt-16 grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-3 gap-5">
           <AnimatePresence mode="popLayout">
-            {visibleTestimonials.map((t, i) => (
-              <motion.div
-                key={t.id}
-                initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ delay: (i % 6) * 0.05 }}
-                layout
-                className="bg-card rounded-2xl p-8 shadow-card text-left"
-              >
-                <div className="flex gap-1 mb-4">
-                  {[...Array(t.rating)].map((_, j) => (
-                    <Star key={j} className="h-4 w-4 fill-warning text-warning" />
-                  ))}
-                  {[...Array(5 - t.rating)].map((_, j) => (
-                    <Star key={`e-${j}`} className="h-4 w-4 text-muted" />
-                  ))}
-                </div>
-                <p className="text-foreground italic mb-6 line-clamp-4">"{t.message}"</p>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <UtensilsCrossed className="h-5 w-5 text-primary" />
+            {visibleTestimonials.map((t, i) => {
+              const colorClass = AVATAR_COLORS[i % AVATAR_COLORS.length];
+              return (
+                <motion.div
+                  key={t.id}
+                  initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ delay: (i % 6) * 0.05 }}
+                  layout
+                  className="bg-white rounded-2xl p-6 shadow-sm border border-border hover:shadow-md transition-all duration-300 flex flex-col"
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex gap-0.5">
+                      {[...Array(t.rating)].map((_, j) => (
+                        <Star key={j} className="h-4 w-4 fill-amber-400 text-amber-400" />
+                      ))}
+                      {[...Array(5 - t.rating)].map((_, j) => (
+                        <Star key={`e-${j}`} className="h-4 w-4 text-muted-foreground/20 fill-muted-foreground/10" />
+                      ))}
                     </div>
-                    <span className="font-heading font-semibold text-sm text-foreground">{t.author_name}</span>
+                    <Quote className="h-5 w-5 text-primary/20 flex-shrink-0" />
                   </div>
-                  <span className="text-[10px] text-muted-foreground">
-                    {new Date(t.created_at).toLocaleDateString("pt-BR")}
-                  </span>
-                </div>
-              </motion.div>
-            ))}
+
+                  <p className="text-foreground/80 text-sm leading-relaxed flex-1 mb-5">
+                    "{t.message}"
+                  </p>
+
+                  <div className="flex items-center gap-3 pt-4 border-t border-border/60">
+                    <div className={`w-9 h-9 rounded-full ${colorClass} flex items-center justify-center flex-shrink-0 text-xs font-bold`}>
+                      {getInitials(t.author_name)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm text-foreground truncate">{t.author_name}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {new Date(t.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}
+                      </p>
+                    </div>
+                    <div className="w-7 h-7 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
+                      <UtensilsCrossed className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
           </AnimatePresence>
         </div>
 
-        {/* Show more / collapse controls */}
         {testimonials.length > INITIAL_VISIBLE && (
-          <div className="mt-8 flex items-center justify-center gap-3">
+          <div className="mt-10 flex items-center justify-center gap-3">
             {hasMore && (
               <button
-                onClick={handleShowMore}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary/10 text-primary font-semibold text-sm hover:bg-primary/20 transition-colors"
+                onClick={() => setVisibleCount((prev) => Math.min(prev + LOAD_MORE_COUNT, testimonials.length))}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white border border-border text-sm font-semibold text-foreground hover:bg-muted/50 transition-all shadow-sm hover:shadow"
               >
                 <ChevronDown className="h-4 w-4" />
                 Ver mais ({testimonials.length - visibleCount} restantes)
@@ -177,8 +191,8 @@ const SocialProofSection = () => {
             )}
             {isExpanded && (
               <button
-                onClick={handleCollapse}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold text-sm hover:bg-muted/80 transition-colors"
+                onClick={() => setVisibleCount(INITIAL_VISIBLE)}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold hover:bg-muted/80 transition-colors"
               >
                 <ChevronUp className="h-4 w-4" />
                 Recolher
