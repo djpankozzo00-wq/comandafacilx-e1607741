@@ -90,6 +90,12 @@ const Dashboard = () => {
   const [sendingTestimonial, setSendingTestimonial] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editImage, setEditImage] = useState<File | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   const handleSendTestimonial = async () => {
     if (!testimonialMessage.trim() || !estData) return;
@@ -274,6 +280,40 @@ const Dashboard = () => {
     }
     refetchMenu();
     toast.success("Item removido.");
+  };
+
+  const openEditItem = (item: MenuItem) => {
+    setEditingItem(item);
+    setEditName(item.name);
+    setEditPrice(item.price.toString());
+    setEditCategory(item.category);
+    setEditImage(null);
+  };
+
+  const handleEditMenuItem = async () => {
+    if (!editingItem || !editName.trim() || !editPrice) return;
+    const price = parseFloat(editPrice);
+    if (isNaN(price) || price <= 0) { toast.error("Preço inválido."); return; }
+    setEditSaving(true);
+
+    let image_url = editingItem.image_url;
+    if (editImage) {
+      const ext = editImage.name.split('.').pop();
+      const path = `${estId}/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from("menu-images").upload(path, editImage);
+      if (error) { toast.error("Erro ao enviar imagem."); setEditSaving(false); return; }
+      const { data: urlData } = supabase.storage.from("menu-images").getPublicUrl(path);
+      image_url = urlData.publicUrl;
+    }
+
+    await supabase.from("menu_items").update({
+      name: editName.trim(), price, category: editCategory.trim() || "Geral", image_url,
+    }).eq("id", editingItem.id);
+
+    setEditingItem(null);
+    setEditSaving(false);
+    refetchMenu();
+    toast.success("✅ Item atualizado!");
   };
 
   const handleToggleAvailability = async (item: MenuItem) => {
@@ -687,15 +727,17 @@ const Dashboard = () => {
                                 <p className="font-medium text-foreground text-sm truncate">{item.name}</p>
                                 <p className="text-sm font-bold text-primary">R$ {item.price.toFixed(2)}</p>
                               </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                <Button variant="outline" size="icon" className="h-7 w-7 text-primary hover:text-primary hover:bg-primary/10" onClick={() => openEditItem(item)}>
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className={`text-xs h-7 px-2.5 ${item.available ? "text-muted-foreground" : "text-emerald-600 border-emerald-300"}`}
+                                  className={`text-xs h-7 px-2 ${item.available ? "text-muted-foreground" : "text-emerald-600 border-emerald-300"}`}
                                   onClick={() => handleToggleAvailability(item)}
                                 >
-                                  {item.available ? <EyeOff className="h-3.5 w-3.5 mr-1" /> : <Eye className="h-3.5 w-3.5 mr-1" />}
-                                  {item.available ? "Ocultar" : "Exibir"}
+                                  {item.available ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                 </Button>
                                 <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDeleteMenuItem(item.id)}>
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1016,6 +1058,55 @@ const Dashboard = () => {
             <Button variant="outline" className="flex-1" onClick={() => setAddTableDialogOpen(false)}>Cancelar</Button>
             <Button variant="cta" className="flex-1" onClick={handleAddTables}>
               <Plus className="h-4 w-4 mr-1" /> Adicionar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Menu Item Dialog */}
+      <Dialog open={!!editingItem} onOpenChange={(open) => { if (!open) setEditingItem(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Editar Item</DialogTitle>
+            <DialogDescription>Altere nome, preço, categoria ou foto do item.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Nome *</Label>
+              <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Preço (R$) *</Label>
+              <Input type="number" step="0.01" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Categoria</Label>
+              <Input value={editCategory} onChange={(e) => setEditCategory(e.target.value)} className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-xs font-medium text-muted-foreground">Nova foto (opcional)</Label>
+              <div className="flex items-center gap-3 mt-1">
+                {editingItem?.image_url && !editImage && (
+                  <img src={editingItem.image_url} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                )}
+                {editImage && (
+                  <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <ImagePlus className="h-5 w-5 text-primary" />
+                  </div>
+                )}
+                <label className="flex-1 flex items-center gap-2 cursor-pointer border border-border rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted transition-colors">
+                  <ImagePlus className="h-4 w-4 text-primary flex-shrink-0" />
+                  <span className="truncate">{editImage ? editImage.name : "Trocar foto"}</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setEditImage(e.target.files?.[0] || null)} />
+                </label>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="mt-4 gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => setEditingItem(null)}>Cancelar</Button>
+            <Button variant="cta" className="flex-1" onClick={handleEditMenuItem} disabled={editSaving}>
+              {editSaving ? <RefreshCw className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle className="h-4 w-4 mr-1" />}
+              Salvar
             </Button>
           </DialogFooter>
         </DialogContent>
