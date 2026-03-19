@@ -90,6 +90,12 @@ const Dashboard = () => {
   const [sendingTestimonial, setSendingTestimonial] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editImage, setEditImage] = useState<File | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
 
   const handleSendTestimonial = async () => {
     if (!testimonialMessage.trim() || !estData) return;
