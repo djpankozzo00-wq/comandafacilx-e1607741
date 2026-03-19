@@ -58,7 +58,10 @@
     @apply border-border;
   }
 
-  #lovable-badge {
+  #lovable-badge,
+  #replit-badge,
+  [data-replit-badge],
+  .replit-ui-theme-root > div[style*="position: fixed"] {
     display: none !important;
   }
 
