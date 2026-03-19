@@ -1,7 +1,10 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, ArrowRight, Star, TrendingUp, BarChart3, Zap } from "lucide-react";
-import heroDashboard from "@/assets/hero-dashboard.png";
+import heroPhone from "@/assets/hero-phone-mockup.png";
+import avatar1 from "@/assets/avatar-1.png";
+import avatar2 from "@/assets/avatar-2.png";
+import avatar3 from "@/assets/avatar-3.png";
 
 interface HeroSectionProps {
   onCtaClick: () => void;
@@ -23,9 +26,9 @@ const HeroSection = ({ onCtaClick }: HeroSectionProps) => {
           className="flex items-center justify-center gap-3 mb-8"
         >
           <div className="flex -space-x-2">
-            {["🍕", "🍔", "🍜"].map((emoji, i) => (
-              <div key={i} className="w-8 h-8 rounded-full bg-primary/10 border-2 border-white flex items-center justify-center text-sm shadow-sm">
-                {emoji}
+            {[avatar1, avatar2, avatar3].map((src, i) => (
+              <div key={i} className="w-9 h-9 rounded-full border-2 border-white shadow-md overflow-hidden flex-shrink-0">
+                <img src={src} alt="Cliente satisfeito" className="w-full h-full object-cover object-top" />
               </div>
             ))}
           </div>
@@ -104,35 +107,46 @@ const HeroSection = ({ onCtaClick }: HeroSectionProps) => {
             </motion.div>
           </motion.div>
 
+          {/* Hero image — phone mockup in restaurant */}
           <motion.div
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: 0.2 }}
             className="relative"
           >
-            {/* Floating badge */}
+            {/* Top badge */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.8 }}
-              className="absolute -top-4 -left-4 bg-emerald-500 text-white rounded-xl px-3 py-2 shadow-lg z-10 text-sm font-bold"
+              initial={{ opacity: 0, scale: 0.8, y: -8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ delay: 0.9 }}
+              className="absolute -top-4 left-4 bg-emerald-500 text-white rounded-xl px-3 py-2 shadow-lg z-10 text-sm font-bold flex items-center gap-2"
             >
-              ✅ Pedido Confirmado!
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 1.0 }}
-              className="absolute -bottom-4 -right-4 bg-card border border-border rounded-xl px-3 py-2 shadow-lg z-10 text-sm font-semibold"
-            >
-              📊 +R$ 1.250 hoje
+              <span className="w-2 h-2 rounded-full bg-white/80 animate-pulse inline-block" />
+              Pedido recebido em tempo real!
             </motion.div>
 
+            {/* Bottom stat card with avatar */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ delay: 1.1 }}
+              className="absolute -bottom-5 -right-3 bg-card border border-border rounded-xl px-3 py-2.5 shadow-xl z-10 flex items-center gap-3"
+            >
+              <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0 border-2 border-emerald-400">
+                <img src={avatar1} alt="Dono satisfeito" className="w-full h-full object-cover object-top" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Hoje no restaurante</p>
+                <p className="text-sm font-bold text-emerald-600">+R$ 1.250 faturados</p>
+              </div>
+            </motion.div>
+
+            {/* Main image */}
             <div className="rounded-2xl overflow-hidden shadow-2xl ring-1 ring-border/50">
               <img
-                src={heroDashboard}
-                alt="Dashboard do ComandaFácil mostrando gestão de mesas em tempo real"
-                className="w-full h-auto"
+                src={heroPhone}
+                alt="Cliente usando ComandaFácil no celular em restaurante elegante"
+                className="w-full h-auto object-cover"
               />
             </div>
           </motion.div>
