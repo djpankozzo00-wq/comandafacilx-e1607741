@@ -338,7 +338,7 @@ const Dashboard = () => {
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 5000);
+    const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, []);
 
@@ -358,6 +358,17 @@ const Dashboard = () => {
   const daysLeft = estData
     ? Math.max(0, differenceInCalendarDays(new Date(estData.paid_until), new Date(now)))
     : 0;
+
+  const getCountdown = () => {
+    if (!estData) return "";
+    const diff = new Date(estData.paid_until).getTime() - now;
+    if (diff <= 0) return "00:00:00";
+    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const m = Math.floor((diff / (1000 * 60)) % 60);
+    const s = Math.floor((diff / 1000) % 60);
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+  const countdown = getCountdown();
   const occupiedCount = tables.filter((t) => t.status !== "livre").length;
   const totalRevenue = tables.reduce((sum, t) => sum + getTableOrderInfo(t.id).total, 0);
   const selectedTableData = tables.find((t) => t.id === selectedTableId);
@@ -435,7 +446,8 @@ const Dashboard = () => {
                 <p className="font-heading font-bold text-foreground text-sm leading-tight">{estData.name}</p>
                 <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  {daysLeft === 0 ? "Expira hoje!" : `${daysLeft} dias restantes`}
+                  {daysLeft === 0 ? "Expira hoje!" : `${daysLeft}d`}
+                  <span className="font-mono text-[10px] tabular-nums">{countdown}</span>
                 </p>
               </div>
             </div>
@@ -498,7 +510,7 @@ const Dashboard = () => {
           <div>
             <p className="font-heading font-bold text-foreground text-sm">{estData.name}</p>
             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-              <Clock className="h-3 w-3" /> {daysLeft} dias restantes
+              <Clock className="h-3 w-3" /> {daysLeft}d <span className="font-mono tabular-nums">{countdown}</span>
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={copyLink} className="gap-1">
