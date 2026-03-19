@@ -727,15 +727,17 @@ const Dashboard = () => {
                                 <p className="font-medium text-foreground text-sm truncate">{item.name}</p>
                                 <p className="text-sm font-bold text-primary">R$ {item.price.toFixed(2)}</p>
                               </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
+                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                <Button variant="outline" size="icon" className="h-7 w-7 text-primary hover:text-primary hover:bg-primary/10" onClick={() => openEditItem(item)}>
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  className={`text-xs h-7 px-2.5 ${item.available ? "text-muted-foreground" : "text-emerald-600 border-emerald-300"}`}
+                                  className={`text-xs h-7 px-2 ${item.available ? "text-muted-foreground" : "text-emerald-600 border-emerald-300"}`}
                                   onClick={() => handleToggleAvailability(item)}
                                 >
-                                  {item.available ? <EyeOff className="h-3.5 w-3.5 mr-1" /> : <Eye className="h-3.5 w-3.5 mr-1" />}
-                                  {item.available ? "Ocultar" : "Exibir"}
+                                  {item.available ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                 </Button>
                                 <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => handleDeleteMenuItem(item.id)}>
                                   <Trash2 className="h-3.5 w-3.5" />
