@@ -106,3 +106,120 @@
     background-color: hsl(210 20% 97.5%);
   }
 }
+
+
+/* Acabamento visual: mantém integralmente a paleta original */
+@layer base {
+  #root {
+    min-height: 100vh;
+    isolation: isolate;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-width: 320px;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button,
+  [role="button"],
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid hsl(var(--ring) / 0.35);
+    outline-offset: 3px;
+  }
+
+  input,
+  select,
+  textarea {
+    border-radius: calc(var(--radius) + 0.125rem);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px hsl(var(--ring) / 0.12);
+  }
+
+  img,
+  video {
+    display: block;
+    max-width: 100%;
+  }
+}
+
+@layer components {
+  .section-padding {
+    padding-top: clamp(4rem, 8vw, 6.5rem);
+    padding-bottom: clamp(4rem, 8vw, 6.5rem);
+  }
+
+  .container {
+    width: min(100% - 2.5rem, 1200px);
+    margin-inline: auto;
+  }
+
+  /* Cartões com acabamento consistente, sem alterar suas cores */
+  .rounded-2xl,
+  .rounded-3xl {
+    scroll-margin-top: 6rem;
+  }
+
+  /* Rolagem mais discreta em painéis internos */
+  * {
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 640px) {
+  .section-padding {
+    padding-top: 3.75rem;
+    padding-bottom: 3.75rem;
+  }
+
+  h1 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
