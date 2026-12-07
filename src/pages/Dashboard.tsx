@@ -377,7 +377,7 @@ const Dashboard = () => {
   const categories = [...new Set(menuItems.map((m) => m.category))];
 
   if (blocked) {
-    const whatsappUrl = `https://wa.me/557799927624?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${estData?.name || ""}" (ID: ${estData?.id || ""}). Plano R$ 75,00 / 15 dias.`)}`;
+    const whatsappUrl = `https://wa.me/557920049252?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${estData?.name || ""}" (ID: ${estData?.id || ""}). Plano R$ 75,00 / 15 dias.`)}`;
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-secondary flex items-center justify-center px-4">
         <motion.div
@@ -494,7 +494,7 @@ const Dashboard = () => {
                 <p className="text-xs text-muted-foreground">Renove para não perder o acesso.</p>
               </div>
               <a
-                href={`https://wa.me/557799927624?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do "${estData.name}". Plano R$ 75,00 / 15 dias.`)}`}
+                href={`https://wa.me/557920049252?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do "${estData.name}". Plano R$ 75,00 / 15 dias.`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-2 px-4 rounded-lg text-xs transition-colors flex-shrink-0"
