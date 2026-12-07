@@ -202,7 +202,7 @@ const CustomerPage = () => {
   }
 
   if (blocked) {
-    const whatsappUrl = `https://wa.me/557799927624?text=${encodeURIComponent(`Olá! O estabelecimento "${estData?.name || ""}" está fora do ar. Poderia verificar?`)}`;
+    const whatsappUrl = `https://wa.me/557920049252?text=${encodeURIComponent(`Olá! O estabelecimento "${estData?.name || ""}" está fora do ar. Poderia verificar?`)}`;
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="text-center max-w-sm">
