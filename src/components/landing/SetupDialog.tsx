@@ -328,7 +328,7 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
                 <p className="text-sm font-semibold text-destructive">Seu plano expirou!</p>
                 <p className="text-xs text-muted-foreground">Renove pelo WhatsApp para voltar a usar o sistema.</p>
                 <a
-                  href={`https://wa.me/557920049252?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${expiredEstName}". Plano R$ 75,00 / 15 dias.`)}`}
+                  href={`https://wa.me/5577920049252?text=${encodeURIComponent(`Olá! Gostaria de renovar o acesso do meu estabelecimento "${expiredEstName}". Plano R$ 75,00 / 15 dias.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1da851] text-white font-bold py-3 px-4 rounded-xl transition-colors text-sm w-full"

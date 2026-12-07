@@ -51,7 +51,7 @@ const Footer = ({ onLogoClick }: FooterProps) => {
             <p className="font-heading font-semibold text-foreground text-sm mb-4">Contato</p>
             <div className="space-y-3">
               <a
-                href="https://wa.me/557920049252"
+                href="https://wa.me/5577920049252"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 text-sm text-muted-foreground hover:text-[#25D366] transition-colors"
