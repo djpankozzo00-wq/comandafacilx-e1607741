@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -27,7 +27,37 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
   const [expiredEstName, setExpiredEstName] = useState("");
   const navigate = useNavigate();
 
-  const alreadyRegistered = !!localStorage.getItem(REGISTERED_KEY);
+  const [alreadyRegistered, setAlreadyRegistered] = useState(
+    () => !!localStorage.getItem(REGISTERED_KEY)
+  );
+
+  // The device lock can point to an establishment that no longer exists
+  // (e.g. removed by the admin). In that case, release the lock so the
+  // customer is able to register again.
+  useEffect(() => {
+    if (!open) return;
+    const storedId = localStorage.getItem(REGISTERED_KEY);
+    if (!storedId) {
+      setAlreadyRegistered(false);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from("establishments")
+      .select("id")
+      .eq("id", storedId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled || error) return;
+        if (!data) {
+          localStorage.removeItem(REGISTERED_KEY);
+          setAlreadyRegistered(false);
+        } else {
+          setAlreadyRegistered(true);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [open]);
 
   const handleRegister = async () => {
     // Device lock check
@@ -57,49 +87,64 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
     setLoading(true);
     setError("");
 
-    // Check if name already exists
-    const { data: existing } = await supabase
-      .from("establishments")
-      .select("id")
-      .eq("name", name.trim())
-      .maybeSingle();
+    try {
+      // Check if name already exists
+      const { data: existing, error: checkError } = await supabase
+        .from("establishments")
+        .select("id")
+        .eq("name", name.trim())
+        .limit(1);
 
-    if (existing) {
-      setError("Já existe um estabelecimento com esse nome.");
+      if (checkError) {
+        console.error("Erro ao verificar nome:", checkError);
+        setError("Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.");
+        return;
+      }
+
+      if (existing && existing.length > 0) {
+        setError("Já existe um estabelecimento com esse nome. Escolha outro nome.");
+        return;
+      }
+
+      // Create establishment
+      const { data: est, error: estError } = await supabase
+        .from("establishments")
+        .insert({ name: name.trim(), password: password.trim() })
+        .select()
+        .single();
+
+      if (estError || !est) {
+        console.error("Erro ao criar estabelecimento:", estError);
+        setError("Erro ao criar estabelecimento. Tente novamente em instantes.");
+        return;
+      }
+
+      // Create tables
+      const tablesToInsert = Array.from({ length: count }, (_, i) => ({
+        table_number: i + 1,
+        status: "livre",
+        establishment_id: est.id,
+      }));
+      const { error: tablesError } = await supabase.from("restaurant_tables").insert(tablesToInsert);
+      if (tablesError) {
+        console.error("Erro ao criar mesas:", tablesError);
+        toast.error("Conta criada, mas houve um erro ao criar as mesas. Adicione-as pelo painel.");
+      }
+
+      // Lock device - store establishment ID
+      localStorage.setItem(REGISTERED_KEY, est.id);
+
+      sessionStorage.setItem("establishment_id", est.id);
+      sessionStorage.setItem("establishment_name", est.name);
+      onOpenChange(false);
+      toast.success("Estabelecimento criado! Bem-vindo!");
+      navigate("/dashboard");
+    } catch (err) {
+      console.error("Erro inesperado no cadastro:", err);
+      setError("Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    // Create establishment
-    const { data: est, error: estError } = await supabase
-      .from("establishments")
-      .insert({ name: name.trim(), password: password.trim() })
-      .select()
-      .single();
-
-    if (estError || !est) {
-      setError("Erro ao criar estabelecimento.");
-      setLoading(false);
-      return;
-    }
-
-    // Create tables
-    const tablesToInsert = Array.from({ length: count }, (_, i) => ({
-      table_number: i + 1,
-      status: "livre",
-      establishment_id: est.id,
-    }));
-    await supabase.from("restaurant_tables").insert(tablesToInsert);
-
-    // Lock device - store establishment ID
-    localStorage.setItem(REGISTERED_KEY, est.id);
-
-    sessionStorage.setItem("establishment_id", est.id);
-    sessionStorage.setItem("establishment_name", est.name);
-    setLoading(false);
-    onOpenChange(false);
-    toast.success("Estabelecimento criado! Bem-vindo!");
-    navigate("/dashboard");
   };
 
   const handleLogin = async () => {
@@ -111,12 +156,23 @@ const SetupDialog = ({ open, onOpenChange }: SetupDialogProps) => {
     setLoading(true);
     setError("");
 
-    const { data: est } = await supabase
-      .from("establishments")
-      .select("*")
-      .eq("name", name.trim())
-      .eq("password", password.trim())
-      .maybeSingle();
+    let est = null;
+    try {
+      const { data, error: loginError } = await supabase
+        .from("establishments")
+        .select("*")
+        .eq("name", name.trim())
+        .eq("password", password.trim())
+        .limit(1)
+        .maybeSingle();
+      if (loginError) throw loginError;
+      est = data;
+    } catch (err) {
+      console.error("Erro ao entrar:", err);
+      setError("Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.");
+      setLoading(false);
+      return;
+    }
 
     if (!est) {
       setError("Nome ou senha incorretos.");
