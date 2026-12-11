@@ -296,7 +296,7 @@ const Dashboard = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mimeType: file.type, imageBase64: base64 }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error || "Falha ao analisar a foto.");
       const extracted = Array.isArray(data?.items) ? data.items : [];
       const normalized = extracted
