@@ -267,7 +267,6 @@ const Dashboard = () => {
     toast.success("✅ Item adicionado ao cardápio!");
   };
 
-  const handleUploadImage = async (item: MenuItem, file: File) => {
   const handleImportMenuPhoto = async (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error("Escolha uma imagem do cardápio.");
@@ -318,7 +317,7 @@ const Dashboard = () => {
     } catch (error: any) {
       console.error("Erro ao importar cardápio:", error);
       const message = error?.context?.body?.error || error?.message;
-      toast.error(message || "Não foi possível ler o cardápio. Confira a chave Gemini nas configurações do Supabase.");
+      toast.error(message || "Não foi possível ler o cardápio. Verifique se GEMINI_API_KEY está configurada no Netlify.");
     } finally {
       setImportingMenuPhoto(false);
     }
@@ -355,7 +354,7 @@ const Dashboard = () => {
     toast.success(`${validItems.length} item(ns) adicionados ao cardápio!`);
   };
 
-
+  const handleUploadImage = async (item: MenuItem, file: File) => {
     const ext = file.name.split('.').pop();
     const path = `${estId}/${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from("menu-images").upload(path, file);
