@@ -292,10 +292,13 @@ const Dashboard = () => {
         reader.readAsDataURL(file);
       });
 
-      const { data, error } = await supabase.functions.invoke("extract-menu-photo", {
-        body: { mimeType: file.type, imageBase64: base64 },
+      const response = await fetch("/.netlify/functions/extract-menu-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mimeType: file.type, imageBase64: base64 }),
       });
-      if (error) throw error;
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error || "Falha ao analisar a foto.");
       const extracted = Array.isArray(data?.items) ? data.items : [];
       const normalized = extracted
         .filter((item: any) => item && typeof item.name === "string")
