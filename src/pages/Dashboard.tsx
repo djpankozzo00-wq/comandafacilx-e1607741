@@ -22,6 +22,9 @@ import { motion, AnimatePresence } from "framer-motion";
 
 type AdminTab = "mesas" | "cardapio" | "vendas" | "depoimento";
 
+type ImportedMenuItem = { name: string; price: string; category: string };
+
+
 const statusConfig: Record<string, { bg: string; dot: string; label: string; border: string }> = {
   livre: { bg: "bg-emerald-50 dark:bg-emerald-950/20", dot: "bg-emerald-500", label: "Livre", border: "border-emerald-200 dark:border-emerald-800" },
   ocupada: { bg: "bg-amber-50 dark:bg-amber-950/20", dot: "bg-amber-500", label: "Ocupada", border: "border-amber-200 dark:border-amber-800" },
@@ -90,6 +93,11 @@ const Dashboard = () => {
   const [sendingTestimonial, setSendingTestimonial] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
+  const [importingMenuPhoto, setImportingMenuPhoto] = useState(false);
+  const [importedMenuItems, setImportedMenuItems] = useState<ImportedMenuItem[]>([]);
+  const [importReviewOpen, setImportReviewOpen] = useState(false);
+  const [savingImportedItems, setSavingImportedItems] = useState(false);
+
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
@@ -260,6 +268,91 @@ const Dashboard = () => {
   };
 
   const handleUploadImage = async (item: MenuItem, file: File) => {
+  const handleImportMenuPhoto = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Escolha uma imagem do cardápio.");
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      toast.error("A imagem deve ter no máximo 12 MB.");
+      return;
+    }
+
+    setImportingMenuPhoto(true);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const encoded = result.split(",")[1];
+          if (encoded) resolve(encoded);
+          else reject(new Error("Não foi possível ler a imagem."));
+        };
+        reader.onerror = () => reject(new Error("Falha ao ler a imagem."));
+        reader.readAsDataURL(file);
+      });
+
+      const { data, error } = await supabase.functions.invoke("extract-menu-photo", {
+        body: { mimeType: file.type, imageBase64: base64 },
+      });
+      if (error) throw error;
+      const extracted = Array.isArray(data?.items) ? data.items : [];
+      const normalized = extracted
+        .filter((item: any) => item && typeof item.name === "string")
+        .map((item: any) => ({
+          name: String(item.name).trim(),
+          price: item.price === null || item.price === undefined ? "" : String(item.price).replace(",", "."),
+          category: String(item.category || "Geral").trim() || "Geral",
+        }))
+        .filter((item: ImportedMenuItem) => item.name);
+      if (!normalized.length) {
+        toast.error("Não encontrei itens legíveis nessa foto. Tente uma imagem mais nítida.");
+        return;
+      }
+      setImportedMenuItems(normalized);
+      setImportReviewOpen(true);
+      toast.success(`${normalized.length} item(ns) extraído(s). Confira antes de salvar.`);
+    } catch (error: any) {
+      console.error("Erro ao importar cardápio:", error);
+      const message = error?.context?.body?.error || error?.message;
+      toast.error(message || "Não foi possível ler o cardápio. Confira a chave Gemini nas configurações do Supabase.");
+    } finally {
+      setImportingMenuPhoto(false);
+    }
+  };
+
+  const handleSaveImportedItems = async () => {
+    if (!estId) return;
+    const validItems = importedMenuItems
+      .map((item) => ({ ...item, parsedPrice: Number(item.price.replace(",", ".")) }))
+      .filter((item) => item.name.trim() && Number.isFinite(item.parsedPrice) && item.parsedPrice > 0);
+    if (!validItems.length) {
+      toast.error("Adicione pelo menos um item com nome e preço válido.");
+      return;
+    }
+    setSavingImportedItems(true);
+    const { error } = await supabase.from("menu_items").insert(
+      validItems.map((item) => ({
+        name: item.name.trim(),
+        price: item.parsedPrice,
+        category: item.category.trim() || "Geral",
+        available: true,
+        establishment_id: estId,
+        image_url: null,
+      }))
+    );
+    setSavingImportedItems(false);
+    if (error) {
+      toast.error("Erro ao salvar os itens importados.");
+      return;
+    }
+    setImportReviewOpen(false);
+    setImportedMenuItems([]);
+    refetchMenu();
+    toast.success(`${validItems.length} item(ns) adicionados ao cardápio!`);
+  };
+
+
     const ext = file.name.split('.').pop();
     const path = `${estId}/${Date.now()}.${ext}`;
     const { error } = await supabase.storage.from("menu-images").upload(path, file);
@@ -640,6 +733,30 @@ const Dashboard = () => {
               transition={{ duration: 0.2 }}
               className="space-y-4"
             >
+              <div className="bg-card rounded-xl p-4 border border-border shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p className="font-heading font-semibold text-foreground">Importar cardápio por foto</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">A IA identifica nomes, preços e categorias para você revisar.</p>
+                  </div>
+                  <label className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold cursor-pointer border border-primary text-primary hover:bg-primary/5 transition-colors ${importingMenuPhoto ? "opacity-60 pointer-events-none" : ""}`}>
+                    {importingMenuPhoto ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                    {importingMenuPhoto ? "Lendo cardápio..." : "Importar por Foto"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/heic"
+                      className="hidden"
+                      disabled={importingMenuPhoto}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleImportMenuPhoto(file);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
               {/* Add item toggle */}
               <button
                 onClick={() => setShowAddItem(!showAddItem)}
@@ -1070,6 +1187,45 @@ const Dashboard = () => {
             <Button variant="outline" className="flex-1" onClick={() => setAddTableDialogOpen(false)}>Cancelar</Button>
             <Button variant="cta" className="flex-1" onClick={handleAddTables}>
               <Plus className="h-4 w-4 mr-1" /> Adicionar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Review imported menu items */}
+      <Dialog open={importReviewOpen} onOpenChange={(open) => { if (!open && !savingImportedItems) setImportReviewOpen(false); }}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-heading">Conferir itens extraídos</DialogTitle>
+            <DialogDescription>Revise e edite nomes, preços e categorias. Nada será salvo até você confirmar.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+            {importedMenuItems.map((item, index) => (
+              <div key={index} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.4fr)_minmax(100px,0.7fr)_minmax(0,1fr)_auto] gap-2 items-end rounded-xl border border-border p-3">
+                <div>
+                  <Label className="text-xs">Nome</Label>
+                  <Input value={item.name} onChange={(e) => setImportedMenuItems((prev) => prev.map((row, i) => i === index ? { ...row, name: e.target.value } : row))} />
+                </div>
+                <div>
+                  <Label className="text-xs">Preço (R$)</Label>
+                  <Input type="number" min="0" step="0.01" placeholder="0,00" value={item.price} onChange={(e) => setImportedMenuItems((prev) => prev.map((row, i) => i === index ? { ...row, price: e.target.value } : row))} />
+                </div>
+                <div>
+                  <Label className="text-xs">Categoria</Label>
+                  <Input value={item.category} onChange={(e) => setImportedMenuItems((prev) => prev.map((row, i) => i === index ? { ...row, category: e.target.value } : row))} />
+                </div>
+                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setImportedMenuItems((prev) => prev.filter((_, i) => i !== index))} aria-label="Remover item">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {importedMenuItems.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">Nenhum item na lista. Feche e importe outra foto.</p>}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setImportReviewOpen(false)} disabled={savingImportedItems}>Cancelar</Button>
+            <Button variant="cta" onClick={handleSaveImportedItems} disabled={savingImportedItems || importedMenuItems.length === 0}>
+              {savingImportedItems ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
+              {savingImportedItems ? "Salvando..." : "Confirmar e salvar"}
             </Button>
           </DialogFooter>
         </DialogContent>
